@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { paletteItems } from './palette-items';
+import { ALL_TAB_GROUP_LIMIT, paletteSections, parsePaletteInput, type PaletteTab } from './palette-items';
 import type { ProjectFile } from '../drive/project-tree';
 import type { SlashConfig } from './slash/slash-session';
 
@@ -18,47 +18,71 @@ const config: SlashConfig = {
     context: { insertDialogs: true, embedDocuments: false, canComment: true, commentMarker: '//' }
 };
 
-describe('file switcher slash commands', () => {
-    test('slash shows the editor commands instead of searching filenames', () => {
-        const items = paletteItems(files, [], config, '/');
-        assert.ok(items.every((item) => item.kind === 'command'));
-        for (const id of ['bold', 'heading-1', 'table', 'find', 'add-comment']) assert.ok(items.some((item) => item.id === id));
-    });
+function ids(tab: PaletteTab, query: string, recent: string[] = [], slash: SlashConfig | null = config) {
+    return paletteSections(tab, files, recent, slash, query).flatMap((section) => section.items.map((item) => item.id));
+}
 
-    test('text after slash filters command labels and keywords', () => {
-        assert.deepEqual(paletteItems(files, [], config, '/bold').map((item) => item.id), ['bold']);
-        assert.deepEqual(paletteItems(files, [], config, '/strong').map((item) => item.id), ['bold']);
+describe('palette input', () => {
+    test('slash switches to commands and drops the slash', () => {
+        assert.deepEqual(parsePaletteInput('all', '/bo'), { tab: 'commands', query: 'bo' });
+        assert.deepEqual(parsePaletteInput('files', '/'), { tab: 'commands', query: '' });
+        assert.deepEqual(parsePaletteInput('files', 'bo'), { tab: 'files', query: 'bo' });
+    });
+});
+
+describe('commands tab', () => {
+    test('shows the editor commands and filters them without a slash', () => {
+        const all = ids('commands', '');
+        for (const id of ['bold', 'heading-1', 'table', 'find', 'add-comment']) assert.ok(all.includes(id));
+        assert.deepEqual(ids('commands', 'bold'), ['bold']);
+        assert.deepEqual(ids('commands', 'strong'), ['bold']);
+        assert.equal(paletteSections('commands', files, [], config, 'bold')[0].title, 'Commands');
     });
 
     test('commands respect the active language and capabilities', () => {
-        const latex = paletteItems(files, [], { ...config, fileKind: 'latex' }, '/');
-        assert.ok(latex.some((item) => item.id === 'section'));
-        assert.ok(!latex.some((item) => item.id === 'heading-1'));
-        const restricted = paletteItems(files, [], { ...config, context: { ...config.context, canComment: false, insertDialogs: false } }, '/');
-        assert.ok(!restricted.some((item) => item.id === 'add-comment'));
-        assert.ok(!restricted.some((item) => item.id === 'symbol'));
-        assert.deepEqual(paletteItems(files, [], null, '/'), []);
+        const latex = ids('commands', '', [], { ...config, fileKind: 'latex' });
+        assert.ok(latex.includes('section'));
+        assert.ok(!latex.includes('heading-1'));
+        const restricted = ids('commands', '', [], { ...config, context: { ...config.context, canComment: false, insertDialogs: false } });
+        assert.ok(!restricted.includes('add-comment'));
+        assert.ok(!restricted.includes('symbol'));
+        assert.deepEqual(paletteSections('commands', files, [], null, 'bold'), []);
     });
+});
 
-    test('ordinary input still switches files with open tabs first', () => {
-        assert.deepEqual(paletteItems(files, ['chapter'], config, '').map((item) => item.id), ['chapter', 'main', 'image', 'pdf', 'font', 'archive']);
-        assert.deepEqual(paletteItems(files, [], config, 'chapters/intro').map((item) => item.id), ['chapter']);
-        assert.deepEqual(paletteItems(files, [], config, 'main').map((item) => item.id), ['main']);
-    });
-
-    test('lists every file type without requiring an editable document', () => {
-        assert.deepEqual(paletteItems(files, [], null, '').map((item) => item.id), ['main', 'chapter', 'image', 'pdf', 'font', 'archive']);
+describe('files tab', () => {
+    test('lists every file type with recently opened files first', () => {
+        assert.deepEqual(ids('files', '', ['chapter']), ['chapter', 'main', 'image', 'pdf', 'font', 'archive']);
+        assert.deepEqual(ids('files', '', [], null), ['main', 'chapter', 'image', 'pdf', 'font', 'archive']);
+        assert.equal(paletteSections('files', files, [], config, '')[0].title, 'Recently opened');
     });
 
     test('finds images, PDFs, fonts, and other assets by name and path', () => {
-        for (const [query, id] of [['image.png', 'image'], ['references/paper', 'pdf'], ['custom.otf', 'font'], ['assets/data.zip', 'archive']]) {
-            const items = paletteItems(files, [], null, query);
-            assert.deepEqual(items.map((item) => item.id), [id]);
-            assert.equal(items[0].kind, 'file');
+        for (const [query, id] of [['image.png', 'image'], ['references/paper', 'pdf'], ['custom.otf', 'font'], ['assets/data.zip', 'archive'], ['chapters/intro', 'chapter']]) {
+            assert.equal(ids('files', query)[0], id);
         }
     });
 
-    test('omits internal folder placeholders from file search', () => {
-        assert.deepEqual(paletteItems(files, [], null, '.keep'), []);
+    test('omits internal folder placeholders', () => {
+        assert.ok(!ids('files', '').includes('folder'));
+        assert.ok(!ids('files', 'keep').includes('folder'));
+    });
+});
+
+describe('all tab', () => {
+    test('empty query shows only recently opened files', () => {
+        const sections = paletteSections('all', files, ['chapter'], config, '');
+        assert.deepEqual(sections.map((section) => section.title), ['Recently opened']);
+        assert.equal(sections[0].items[0].id, 'chapter');
+    });
+
+    test('groups files before commands, caps each group and omits empty ones', () => {
+        const mixed = paletteSections('all', files, [], config, 'table');
+        assert.deepEqual(mixed.map((section) => section.title), ['Commands']);
+        const many = paletteSections('all', files, [], config, 'b');
+        const commands = many.find((section) => section.title === 'Commands')!;
+        assert.ok(commands.items.length <= ALL_TAB_GROUP_LIMIT);
+        assert.ok(commands.total > ALL_TAB_GROUP_LIMIT);
+        assert.equal(paletteSections('all', files, [], config, 'intro')[0].title, 'Files');
     });
 });
