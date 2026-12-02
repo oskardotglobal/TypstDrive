@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildMatcher, findMatches, MAX_MATCHES, replacementFor, type FindOptions } from './find-in-files';
+import { buildMatcher, findMatches, MAX_MATCHES, replacementAt, type FindOptions } from './find-in-files';
 
 const opts = (query: string, o: Partial<FindOptions> = {}): FindOptions => ({ query, matchCase: false, wholeWord: false, regex: false, ...o });
 const text = 'Attention here.\nself-attention and attentional\r\nnone';
@@ -76,9 +76,39 @@ describe('find in files', () => {
     test('replacement expands groups only in regex mode', () => {
         const re = buildMatcher(opts('(\\w+)-attention', { regex: true }));
         assert.ok(re?.ok);
-        assert.equal(replacementFor('self-attention', re.regex, '$1 attention', true), 'self attention');
+        assert.deepEqual(replacementAt('a self-attention b', re.regex, 2, '$1 attention', true), { matched: 'self-attention', replacement: 'self attention' });
         const plain = buildMatcher(opts('attention'));
         assert.ok(plain?.ok);
-        assert.equal(replacementFor('attention', plain.regex, '$& $1', false), '$& $1');
+        assert.deepEqual(replacementAt('attention', plain.regex, 0, '$& $1', false), { matched: 'attention', replacement: '$& $1' });
+    });
+
+    test('replacement sees the text around the match', () => {
+        const cases: [string, string, number, string, string][] = [
+            ['foo(?=bar)', 'foobar', 0, 'X', 'X'],
+            ['(?<=\\$)\\w+', 'cost $price', 6, 'N', 'N'],
+            ['\\Bing', 'testing', 4, 'ed', 'ed'],
+            ['b', 'ab', 1, '[$`]', '[a]']
+        ];
+        for (const [query, text, from, replace, expected] of cases) {
+            const m = buildMatcher(opts(query, { regex: true }));
+            assert.ok(m?.ok, query);
+            assert.equal(replacementAt(text, m.regex, from, replace, true)?.replacement, expected, query);
+        }
+    });
+
+    test('no replacement where the query does not match any more', () => {
+        const m = buildMatcher(opts('cat', { wholeWord: true }));
+        assert.ok(m?.ok);
+        assert.equal(replacementAt('a cats', m.regex, 2, 'dog', false), null);
+        assert.equal(replacementAt('a cat', m.regex, 1, 'dog', false), null);
+    });
+
+    test('anchors match at every line and Typst escapes are accepted', () => {
+        const heading = buildMatcher(opts('^= ', { regex: true }));
+        assert.ok(heading?.ok);
+        assert.deepEqual(findMatches('= One\ntext\n= Two', heading.regex).matches.map((x) => x.line), [1, 3]);
+        const hash = buildMatcher(opts('\\#\\w+', { regex: true }));
+        assert.ok(hash?.ok);
+        assert.deepEqual(findMatches('#set and #show', hash.regex).matches.map((x) => x.text), ['#set', '#show']);
     });
 });

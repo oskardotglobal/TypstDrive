@@ -73,6 +73,7 @@
 	let showPublish = $state(false);
 	let ready = $state(false);
 	let findDialog = $state<'find' | 'replace' | null>(null);
+	let findRequest = $state(0);
 	let outlineCollapsed = $state(false);
 
 	const viewerId = $userStore?.id ?? null;
@@ -523,6 +524,7 @@
 			event.preventDefault();
 			event.stopPropagation();
 			findDialog = key === 'h' && canEdit ? 'replace' : 'find';
+			findRequest++;
 		}
 		window.addEventListener('keydown', handleKeydown, { capture: true });
 
@@ -551,8 +553,8 @@
 		{getAllText}
 		onPublish={() => (showPublish = true)}
 		onFilesChanged={loadFiles}
-		onFindInFiles={() => (findDialog = 'find')}
-		onReplaceInFiles={canEdit ? () => (findDialog = 'replace') : undefined}
+		onFindInFiles={() => { findDialog = 'find'; findRequest++; }}
+		onReplaceInFiles={canEdit ? () => { findDialog = 'replace'; findRequest++; } : undefined}
 	/>
 
 	<main class="flex-1 flex overflow-hidden relative" style="--editor-grow: {$splitRatioStore}; --preview-grow: {1 - $splitRatioStore}">
@@ -655,6 +657,7 @@
 {#if findDialog}
 	<FindReplaceDialog
 		mode={findDialog}
+		request={findRequest}
 		canReplace={canEdit}
 		suggesting={$suggestingModeStore}
 		files={openFiles()}

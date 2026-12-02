@@ -1,13 +1,15 @@
 <script lang="ts">
-	import { onMount, tick } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import * as Y from 'yjs';
 	import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
 	import type { OpenFile } from '#lib/ts/collab/yjs-project';
 	import { applyReplacements, captureTargets, type ReplaceTarget } from '#lib/ts/collab/replace-in-files';
-	import { buildMatcher, findMatches, MAX_MATCHES, replacementFor, type FindOptions, type TextMatch } from '#lib/ts/editor/find-in-files';
+	import { buildMatcher, findMatches, MAX_MATCHES, replacementAt, type FindOptions, type TextMatch } from '#lib/ts/editor/find-in-files';
 
-	let { mode, canReplace, suggesting, files, onReveal, onClose }: {
+	let { mode, request = 0, canReplace, suggesting, files, onReveal, onClose }: {
 		mode: 'find' | 'replace';
+		/** Changes on every open request, so a shortcut switches the tab even when `mode` is unchanged. */
+		request?: number;
 		canReplace: boolean;
 		suggesting: boolean;
 		files: OpenFile[];
@@ -15,7 +17,7 @@
 		onClose: () => void;
 	} = $props();
 
-	type Row = { key: string; entry: OpenFile; fileIndex: number; match: TextMatch; target: ReplaceTarget };
+	type Row = { key: string; entry: OpenFile; fileIndex: number; source: string; match: TextMatch; target: ReplaceTarget | null };
 
 	const WIDTH = 780;
 	const HEIGHT = 560;
@@ -24,6 +26,7 @@
 
 	let tab = $state<'find' | 'replace'>('find');
 	let query = $state('');
+	let searchQuery = $state('');
 	let replaceText = $state('');
 	let matchCase = $state(false);
 	let wholeWord = $state(false);
@@ -36,13 +39,27 @@
 	let position = $state(initialPosition());
 	let searchInput: HTMLInputElement | undefined = $state();
 	let rowElements = $state<HTMLElement[]>([]);
+	let listElement: HTMLElement | undefined = $state();
+
+	let anchor: { fileId: string; position: Y.RelativePosition } | null = null;
 
 	$effect.pre(() => {
+		void request;
 		tab = mode;
 	});
 
+	$effect(() => {
+		const next = query;
+		if (!next || next === searchQuery) {
+			searchQuery = next;
+			return;
+		}
+		const timer = setTimeout(() => (searchQuery = next), 120);
+		return () => clearTimeout(timer);
+	});
+
 	let replacing = $derived(tab === 'replace' && canReplace && !suggesting);
-	let options = $derived<FindOptions>({ query, matchCase, wholeWord, regex });
+	let options = $derived<FindOptions>({ query: searchQuery, matchCase, wholeWord, regex });
 	let matcher = $derived(buildMatcher(options));
 	let sortedFiles = $derived([...files].sort((a, b) => a.path.localeCompare(b.path)));
 	let size = $derived({ width: Math.min(WIDTH, viewport.width - 2 * MARGIN), height: Math.min(HEIGHT, viewport.height - 2 * MARGIN) });
@@ -55,15 +72,17 @@
 		if (!matcher?.ok) return { rows, truncated, fileCount: 0 };
 		for (const [fileIndex, entry] of sortedFiles.entries()) {
 			const remaining = MAX_MATCHES - rows.length;
-			const found = findMatches(entry.text.toString(), matcher.regex, remaining);
+			const source = entry.text.toString();
+			const found = findMatches(source, matcher.regex, remaining);
 			if (found.truncated) truncated = true;
 			if (!found.matches.length) {
 				if (truncated) break;
 				continue;
 			}
 			fileIds.add(entry.fileId);
-			const targets = captureTargets(entry.text, found.matches);
-			found.matches.forEach((match, i) => rows.push({ key: `${entry.fileId}:${match.from}`, entry, fileIndex, match, target: targets[i] }));
+			// Pinning matches costs a walk of the document per match, so only Replace mode does it.
+			const targets = replacing ? captureTargets(entry.text, found.matches) : null;
+			found.matches.forEach((match, i) => rows.push({ key: `${entry.fileId}:${match.from}`, entry, fileIndex, source, match, target: targets?.[i] ?? null }));
 			if (truncated) break;
 		}
 		return { rows, truncated, fileCount: fileIds.size };
@@ -98,23 +117,31 @@
 	$effect(() => {
 		void options;
 		selectedIndex = 0;
+		anchor = null;
 		skippedKeys = [];
 		status = '';
 	});
 
+	// Keep the selection on the same match when results refresh after edits.
 	$effect(() => {
-		if (selectedIndex > 0 && selectedIndex >= rows.length) selectedIndex = Math.max(0, rows.length - 1);
+		const current = rows;
+		untrack(() => {
+			const entry = anchor && files.find((file) => file.fileId === anchor!.fileId);
+			const at = entry && anchor ? resolve(entry, anchor.position) : undefined;
+			const kept = at === undefined ? -1 : current.findIndex((row) => row.entry === entry && row.match.from === at);
+			if (kept !== -1) selectedIndex = kept;
+			else if (selectedIndex >= current.length) selectedIndex = Math.max(0, current.length - 1);
+		});
 	});
 
 	$effect(() => {
-		rowElements[selectedIndex]?.scrollIntoView({ block: 'nearest' });
-	});
-
-	$effect(() => {
+		// Throttled rather than debounced, so steady typing by a collaborator still refreshes.
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		const schedule = () => {
-			clearTimeout(timer);
-			timer = setTimeout(() => version++, 150);
+			timer ??= setTimeout(() => {
+				timer = undefined;
+				version++;
+			}, 150);
 		};
 		for (const entry of files) entry.text.observe(schedule);
 		return () => {
@@ -171,8 +198,20 @@
 		searchInput?.focus();
 	}
 
-	function replacement(match: TextMatch) {
-		return matcher?.ok ? replacementFor(match.text, matcher.regex, replaceText, regex) : replaceText;
+	function resolve(entry: OpenFile, relative: Y.RelativePosition) {
+		return Y.createAbsolutePositionFromRelativePosition(relative, entry.doc)?.index;
+	}
+
+	function select(index: number) {
+		selectedIndex = index;
+		const row = rows[index];
+		anchor = row ? { fileId: row.entry.fileId, position: Y.createRelativePositionFromTypeIndex(row.entry.text, row.match.from) } : null;
+		tick().then(() => rowElements[index]?.scrollIntoView({ block: 'nearest' }));
+	}
+
+	function replacement(row: Row) {
+		if (!matcher?.ok) return replaceText;
+		return replacementAt(row.source, matcher.regex, row.match.from, replaceText, regex)?.replacement ?? replaceText;
 	}
 
 	function toggle(row: Row) {
@@ -204,7 +243,9 @@
 				skippedCount += fileRows.length;
 				continue;
 			}
-			const result = applyReplacements(entry.text, fileRows.map((row) => row.target), (current) => replacementFor(current, pattern, replaceText, regex));
+			const targets = fileRows.flatMap((row) => (row.target ? [row.target] : []));
+			const result = applyReplacements(entry.text, targets, (current, from) => replacementAt(current, pattern, from, replaceText, regex));
+			skippedCount += fileRows.length - targets.length;
 			replaced += result.replaced;
 			skippedCount += result.skipped;
 		}
@@ -216,30 +257,30 @@
 	function replaceSelected() {
 		const row = selected;
 		if (!row) return;
-		const end = row.match.from + replacement(row.match).length;
+		const end = row.match.from + replacement(row).length;
 		if (!replaceRows([row])) return;
 		const next = rows.findIndex((candidate) => candidate.fileIndex > row.fileIndex || (candidate.fileIndex === row.fileIndex && candidate.match.from >= end));
-		selectedIndex = next === -1 ? Math.max(0, rows.length - 1) : next;
+		select(next === -1 ? Math.max(0, rows.length - 1) : next);
 	}
 
 	function replaceAll() {
 		replaceRows(ticked);
-		selectedIndex = 0;
+		select(0);
 	}
 
 	function handleKey(event: KeyboardEvent) {
 		event.stopPropagation();
 		const target = event.target as HTMLElement;
 		if (event.key === 'Escape') { event.preventDefault(); onClose(); return; }
-		if (event.key === 'ArrowDown') { event.preventDefault(); selectedIndex = Math.min(selectedIndex + 1, Math.max(0, rows.length - 1)); return; }
-		if (event.key === 'ArrowUp') { event.preventDefault(); selectedIndex = Math.max(selectedIndex - 1, 0); return; }
+		if (event.key === 'ArrowDown') { event.preventDefault(); select(Math.min(selectedIndex + 1, Math.max(0, rows.length - 1))); return; }
+		if (event.key === 'ArrowUp') { event.preventDefault(); select(Math.max(selectedIndex - 1, 0)); return; }
 		if (event.key === 'Enter' && target.tagName !== 'BUTTON') {
 			event.preventDefault();
 			if (replacing && target.dataset.field === 'replace') replaceSelected();
 			else reveal(selected);
 			return;
 		}
-		if (event.key === ' ' && replacing && target.dataset.field === 'results' && selected) {
+		if (event.key === ' ' && replacing && target.closest('[data-field="results"]') && selected) {
 			event.preventDefault();
 			toggle(selected);
 		}
@@ -358,8 +399,10 @@
 			class="min-h-0 flex-1 overflow-y-auto py-1 focus:outline-none"
 			role="listbox"
 			aria-label="Matches"
+			aria-activedescendant={selected ? `find-match-${selectedIndex}` : undefined}
 			tabindex="0"
 			data-field="results"
+			bind:this={listElement}
 		>
 			{#if !matcher}
 				<p class="px-3 py-4 text-center text-sm text-[var(--color-ink-muted)]">{regex ? 'Type a pattern to search.' : 'Type at least 2 characters to search.'}</p>
@@ -369,22 +412,22 @@
 			{#each rows as row, index (row.key)}
 				{@const parts = segments(row.match)}
 				{@const active = index === selectedIndex}
-				<!-- The listbox handles the keyboard for its options. -->
-				<!-- svelte-ignore a11y_click_events_have_key_events -->
+				<!-- The listbox keeps focus and handles the keyboard; options are tracked with aria-activedescendant. -->
+				<!-- svelte-ignore a11y_click_events_have_key_events, a11y_interactive_supports_focus -->
 				<div
 					bind:this={rowElements[index]}
+					id="find-match-{index}"
 					role="option"
-					tabindex="-1"
 					aria-selected={active}
 					title={`${row.entry.path}:${row.match.line}`}
-					onclick={() => (selectedIndex = index)}
+					onclick={() => { select(index); listElement?.focus(); }}
 					ondblclick={() => reveal(row)}
 					class="flex cursor-default items-center gap-2 px-3 py-1 font-mono text-xs {active ? 'bg-[var(--color-accent-soft)]' : 'hover:bg-[var(--color-surface-muted)]'}"
 				>
 					{#if replacing}
 						<input type="checkbox" tabindex="-1" checked={!skipped.has(row.key)} onclick={(event) => { event.stopPropagation(); toggle(row); }} aria-label="Include this match" class="shrink-0 accent-[var(--color-accent)]" />
 					{/if}
-					<span class="min-w-0 flex-1 truncate whitespace-pre">{parts.before}{#if replacing}<del class="rounded-sm bg-[color-mix(in_srgb,var(--color-danger)_18%,transparent)] text-[var(--color-danger)]">{row.match.text}</del><ins class="rounded-sm bg-[color-mix(in_srgb,var(--color-success)_18%,transparent)] text-[var(--color-success)] no-underline">{replacement(row.match)}</ins>{:else}<mark class="rounded-sm bg-[color-mix(in_srgb,var(--color-accent)_28%,transparent)] text-inherit">{row.match.text}</mark>{/if}{parts.after}</span>
+					<span class="min-w-0 flex-1 truncate whitespace-pre">{parts.before}{#if replacing}<del class="rounded-sm bg-[color-mix(in_srgb,var(--color-danger)_18%,transparent)] text-[var(--color-danger)]">{row.match.text}</del><ins class="rounded-sm bg-[color-mix(in_srgb,var(--color-success)_18%,transparent)] text-[var(--color-success)] no-underline">{replacement(row)}</ins>{:else}<mark class="rounded-sm bg-[color-mix(in_srgb,var(--color-accent)_28%,transparent)] text-inherit">{row.match.text}</mark>{/if}{parts.after}</span>
 					<span class="shrink-0 font-sans text-[11px] text-[var(--color-ink-muted)]">{fileName(row.entry.path)} <span class="tabular-nums">{row.match.line}</span></span>
 				</div>
 			{/each}
@@ -396,7 +439,7 @@
 		<div class="h-40 shrink-0 overflow-hidden border-t border-[var(--color-line)] bg-[var(--color-surface-muted)]">
 			{#if selected && preview}
 				<div class="truncate px-3 pt-1.5 text-[11px] text-[var(--color-ink-muted)]">{selected.entry.path}</div>
-				<pre class="overflow-hidden px-3 py-1 font-mono text-xs leading-5" aria-label="Preview">{#each preview.lines as line, i}{@const number = preview.first + i}<span class="inline-block w-8 select-none pr-3 text-right tabular-nums text-[var(--color-ink-muted)]">{number}</span>{#if number === selected.match.line}{line.slice(0, selected.match.column)}{#if replacing}<del class="bg-[color-mix(in_srgb,var(--color-danger)_18%,transparent)] text-[var(--color-danger)]">{selected.match.text}</del><ins class="bg-[color-mix(in_srgb,var(--color-success)_18%,transparent)] text-[var(--color-success)] no-underline">{replacement(selected.match)}</ins>{:else}<mark class="bg-[color-mix(in_srgb,var(--color-accent)_28%,transparent)] text-inherit">{selected.match.text}</mark>{/if}{line.slice(selected.match.column + selected.match.text.length)}{:else}{line}{/if}{'\n'}{/each}</pre>
+				<pre class="overflow-hidden px-3 py-1 font-mono text-xs leading-5" aria-label="Preview">{#each preview.lines as line, i}{@const number = preview.first + i}<span class="inline-block w-8 select-none pr-3 text-right tabular-nums text-[var(--color-ink-muted)]">{number}</span>{#if number === selected.match.line}{line.slice(0, selected.match.column)}{#if replacing}<del class="bg-[color-mix(in_srgb,var(--color-danger)_18%,transparent)] text-[var(--color-danger)]">{selected.match.text}</del><ins class="bg-[color-mix(in_srgb,var(--color-success)_18%,transparent)] text-[var(--color-success)] no-underline">{replacement(selected)}</ins>{:else}<mark class="bg-[color-mix(in_srgb,var(--color-accent)_28%,transparent)] text-inherit">{selected.match.text}</mark>{/if}{line.slice(selected.match.column + selected.match.text.length)}{:else}{line}{/if}{'\n'}{/each}</pre>
 			{:else}
 				<p class="px-3 py-4 text-center text-xs text-[var(--color-ink-muted)]">Select a match to preview it.</p>
 			{/if}
