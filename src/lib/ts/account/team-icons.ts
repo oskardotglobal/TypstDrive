@@ -46,6 +46,10 @@ export const teamIconGroups: { label: string; icons: string[] }[] = [
     {
         label: 'Other',
         icons: ['mdi:star-outline', 'mdi:heart-outline', 'mdi:flag-outline', 'mdi:home-outline', 'mdi:coffee-outline', 'mdi:food-outline']
+    },
+    {
+        label: 'Church',
+        icons: ['mdi:church-outline']
     }
 ];
 
