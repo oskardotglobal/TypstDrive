@@ -18,8 +18,8 @@ const config: SlashConfig = {
     context: { insertDialogs: true, embedDocuments: false, canComment: true, commentMarker: '//' }
 };
 
-function ids(tab: PaletteTab, query: string, recent: string[] = [], slash: SlashConfig | null = config) {
-    return paletteSections(tab, files, recent, slash, query).flatMap((section) => section.items.map((item) => item.id));
+function ids(tab: PaletteTab, query: string, recent: string[] = [], slash: SlashConfig | null = config, openTabs: string[] = []) {
+    return paletteSections(tab, files, recent, slash, query, openTabs).flatMap((section) => section.items.map((item) => item.id));
 }
 
 describe('palette input', () => {
@@ -51,10 +51,11 @@ describe('commands tab', () => {
 });
 
 describe('files tab', () => {
-    test('lists every file type with recently opened files first', () => {
+    test('lists every file type with open tabs, then recently opened files first', () => {
         assert.deepEqual(ids('files', '', ['chapter']), ['chapter', 'main', 'image', 'pdf', 'font', 'archive']);
+        assert.deepEqual(ids('files', '', ['chapter'], config, ['pdf']), ['pdf', 'chapter', 'main', 'image', 'font', 'archive']);
         assert.deepEqual(ids('files', '', [], null), ['main', 'chapter', 'image', 'pdf', 'font', 'archive']);
-        assert.equal(paletteSections('files', files, [], config, '')[0].title, 'Recently opened');
+        assert.equal(paletteSections('files', files, [], config, '')[0].title, 'Files');
     });
 
     test('finds images, PDFs, fonts, and other assets by name and path', () => {
@@ -70,10 +71,11 @@ describe('files tab', () => {
 });
 
 describe('all tab', () => {
-    test('empty query shows only recently opened files', () => {
-        const sections = paletteSections('all', files, ['chapter'], config, '');
+    test('empty query shows only recently opened files and open tabs', () => {
+        const sections = paletteSections('all', files, ['chapter'], config, '', ['image']);
         assert.deepEqual(sections.map((section) => section.title), ['Recently opened']);
-        assert.equal(sections[0].items[0].id, 'chapter');
+        assert.deepEqual(sections[0].items.map((item) => item.id), ['chapter', 'image']);
+        assert.deepEqual(paletteSections('all', files, [], config, '', []), []);
     });
 
     test('groups files before commands, caps each group and omits empty ones', () => {

@@ -25,7 +25,7 @@
 		{ id: 'commands', label: 'Commands' }
 	];
 	const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
-	let recent = $derived([...new Set([...recentFiles(projectId), ...openTabs])]);
+	let recent = $derived(recentFiles(projectId));
 
 	let input: HTMLInputElement | undefined = $state();
 	let query = $state('');
@@ -34,7 +34,7 @@
 
 	let sections = $derived.by(() => {
 		void $pageActionsStore;
-		return paletteSections(tab, files, recent, commandConfig, query);
+		return paletteSections(tab, files, recent, commandConfig, query, openTabs);
 	});
 	let items = $derived(sections.flatMap((section) => section.items));
 
@@ -161,7 +161,7 @@
 			{#if tab === 'commands' && !commandConfig}
 				<p class="px-4 py-6 text-center text-sm text-[var(--color-ink-muted)]">Open a text file you can edit to run commands.</p>
 			{:else if items.length === 0}
-				<p class="px-4 py-6 text-center text-sm text-[var(--color-ink-muted)]">No results.</p>
+				<p class="px-4 py-6 text-center text-sm text-[var(--color-ink-muted)]">{query.trim() ? 'No results.' : 'Type to search files, or / for commands.'}</p>
 			{/if}
 			{#each sections as section, sectionIndex (section.title)}
 				{#if tab !== 'commands'}

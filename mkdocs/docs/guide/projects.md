@@ -47,8 +47,8 @@ Press **Cmd+P** on macOS or **Ctrl+P** on Windows/Linux to open the search popup
 
 The popup has three tabs. Press Tab or Shift+Tab to switch between them, or click one. Press **Cmd+P** or **Ctrl+P** again while the popup is open to jump to the Files tab.
 
-- **All** shows matching files and commands in separate groups, with the first few of each. With an empty search it lists recently opened files.
-- **Files** includes all project files: text, images, PDFs, fonts and other assets. Selecting an image or PDF opens its preview; other assets offer a download. Recently opened files and open editor tabs appear first when the search is empty.
+- **All** shows matching files and commands in separate groups, with the first few of each. With an empty search it lists only recently opened files and open tabs.
+- **Files** includes all project files: text, images, PDFs, fonts and other assets. Selecting an image or PDF opens its preview; other assets offer a download. Open editor tabs, then recently opened files, appear first when the search is empty.
 - **Commands** shows the same commands as the editor's slash palette, grouped by type. For example, typing **bold** filters to Bold, and Enter runs it at the editor's current selection. Commands need a text file you can edit to be open.
 
 Typing **/** at the start of the search switches to the Commands tab; the slash itself is not kept. Press Backspace in an empty Commands search to return to All. The results area keeps the same height while you type, and longer lists scroll. Typing **/** directly in the editor still opens its slash command palette.

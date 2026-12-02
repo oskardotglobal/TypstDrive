@@ -45,15 +45,23 @@ function commandItems(config: SlashConfig, query: string): PaletteItem[] {
     );
 }
 
-export function paletteSections(tab: PaletteTab, files: ProjectFile[], recent: string[], config: SlashConfig | null, query: string): PaletteSection[] {
+export function paletteSections(tab: PaletteTab, files: ProjectFile[], recent: string[], config: SlashConfig | null, query: string, openTabs: string[] = []): PaletteSection[] {
     if (tab === 'commands') {
         if (!config) return [];
         const items = commandItems(config, query);
         return [{ title: 'Commands', items, total: items.length }];
     }
-    const empty = !query.trim();
+    if (!query.trim()) {
+        if (tab === 'files') {
+            const found = fileItems(files, [...new Set([...openTabs, ...recent])], '');
+            return [{ title: 'Files', items: found, total: found.length }];
+        }
+        const known = new Set(files.filter((file) => !isPlaceholder(file.path)).map((file) => file.id));
+        const ids = [...new Set([...recent, ...openTabs])].filter((id) => known.has(id));
+        const found = fileItems(files, ids, '').slice(0, ids.length);
+        return found.length ? [{ title: 'Recently opened', items: found, total: found.length }] : [];
+    }
     const found = fileItems(files, recent, query);
-    if (empty) return [{ title: 'Recently opened', items: found, total: found.length }];
     if (tab === 'files') return [{ title: 'Files', items: found, total: found.length }];
 
     const sections: PaletteSection[] = [];
