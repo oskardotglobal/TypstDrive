@@ -6,7 +6,7 @@ export function docsSectionLabel(href: string): string {
     } catch {
         return 'Documentation';
     }
-    const match = url.hostname === 'typst.app' ? /^\/docs\/reference\/([a-z0-9-]+)\//.exec(url.pathname) : null;
+    const match = url.hostname === 'typst.app' ? /^\/docs\/reference\/([a-z0-9-]+)(?:\/|$)/.exec(url.pathname) : null;
     if (!match) return 'Documentation';
     const section = match[1].replace(/-/g, ' ');
     return `Typst reference · ${section.charAt(0).toUpperCase()}${section.slice(1)}`;
