@@ -18,6 +18,7 @@
     const projectShortcuts = [
         { label: 'File switcher',         keys: [shortcutText('Mod-p')] },
         { label: 'Find in Files',         keys: [isMac ? 'Cmd+Shift+F' : 'Ctrl+Shift+F'] },
+        { label: 'Replace in Files',      keys: [isMac ? 'Cmd+Shift+H' : 'Ctrl+Shift+H'] },
         { label: 'Slash commands',        keys: ['/'] },
     ];
 
