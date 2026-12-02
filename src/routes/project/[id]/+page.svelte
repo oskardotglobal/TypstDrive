@@ -52,6 +52,7 @@
 	import { forgetPosition, rememberPosition, restorePosition } from '#lib/ts/editor/positions';
 	import CommandPalette from '#lib/components/project/CommandPalette.svelte';
 	import { paletteOpenStore, openFilePalette } from '#lib/ts/editor/palette';
+	import { noteFileOpened } from '#lib/ts/editor/recent-files';
 
 	const projectId = page.params.id as string;
 
@@ -258,6 +259,7 @@
 	});
 
 	function selectFile(file: ProjectFile) {
+		noteFileOpened(projectId, file.id);
 		if (file.kind === 'text') {
 			activeFileId = file.id;
 			previewFileId = '';
@@ -605,6 +607,7 @@
 
 {#if $paletteOpenStore}
 	<CommandPalette
+		{projectId}
 		{files}
 		{openTabs}
 		commandConfig={activeEntry && !readOnly ? {
