@@ -19,6 +19,7 @@
 	import type { Diagnostic, PagePoint } from '#lib/ts/preview/typst-api';
 	import { locateError } from '#lib/ts/preview/error-location';
 	import { cursorClickSync, revealOffset } from '#lib/ts/editor/preview-sync';
+	import { setSearchQuery, SearchQuery, openSearchPanel } from '@codemirror/search';
 	import EditorContextMenu from '#lib/components/editor/EditorContextMenu.svelte';
 	import SlashCommandPalette from '#lib/components/editor/SlashCommandPalette.svelte';
 	import { slashSessionStore } from '#lib/ts/editor/slash/slash-session';
@@ -49,6 +50,7 @@
 	import { loadTabs, sameTabs, saveTabs, tabAfterClosing, tabsAfterOpening } from '#lib/ts/editor/tabs';
 	import { editorSettingsStore } from '#lib/ts/editor/settings';
 	import { loadLspPolicy, lspEnabledStore } from '#lib/ts/editor/lsp/policy';
+	import FindInFilesPanel from '#lib/components/project/FindInFilesPanel.svelte';
 	import { forgetPosition, rememberPosition, restorePosition } from '#lib/ts/editor/positions';
 	import OutlinePanel from '#lib/components/project/OutlinePanel.svelte';
 
@@ -68,6 +70,7 @@
 	let showPublish = $state(false);
 	let ready = $state(false);
 	let outlineCollapsed = $state(false);
+	let findInFilesOpen = $state(false);
 
 	const viewerId = $userStore?.id ?? null;
 
@@ -75,7 +78,7 @@
 	let canEdit = $derived(role === 'owner' || role === 'editor');
 	const editorExtensions = [reviewExtensions(), cursorClickSync(syncPreviewToCursor), caretFollower(followCaret)];
 	let jumpTo = $state<(PagePoint & { seq: number }) | null>(null);
-	let pendingSelection = $state<{ path: string; offset: number } | null>(null);
+	let pendingSelection = $state<{ path: string; offset: number; searchQuery?: string } | null>(null);
 	let showPreview = $derived($previewVisibleStore || readOnly);
 	let previewPoppedOut = $derived($previewWindowStore && !readOnly);
 	let previewFile = $derived(files.find((f) => f.id === previewFileId));
@@ -228,6 +231,14 @@
 		selectFile(file);
 	}
 
+	function revealInOpenFile(fileId: string, offset: number, searchQuery: string) {
+		const file = files.find((f) => f.id === fileId);
+		if (!file) return;
+		pendingSelection = { path: file.path, offset, searchQuery };
+		selectFile(file);
+		findInFilesOpen = false;
+	}
+
 	async function syncCursorToPreview(point: PagePoint) {
 		if (!live || (!typingInPreview && !$editorSettingsStore.previewSync)) return;
 		const target = await live.click(point);
@@ -252,9 +263,13 @@
 		const view = $editorViewStore;
 		if (!view || !pendingSelection || pendingSelection.path !== activePath) return;
 		if (view.state.doc.toString() !== activeEntry?.text.toString()) return;
-		const { offset } = pendingSelection;
+		const { offset, searchQuery } = pendingSelection;
 		pendingSelection = null;
 		revealOffset(view, offset);
+		if (searchQuery) {
+			view.dispatch({ effects: setSearchQuery.of(new SearchQuery({ search: searchQuery, caseSensitive: false })) });
+			openSearchPanel(view);
+		}
 	});
 
 	function selectFile(file: ProjectFile) {
@@ -486,7 +501,18 @@
 			})
 			.catch((e) => console.error('Failed to load project', e));
 
+		function handleKeydown(event: KeyboardEvent) {
+			const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
+			if (event.key.toLowerCase() === 'f' && event.shiftKey && (isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey)) {
+				event.preventDefault();
+				event.stopPropagation();
+				findInFilesOpen = true;
+			}
+		}
+		window.addEventListener('keydown', handleKeydown, { capture: true });
+
 		return () => {
+			window.removeEventListener('keydown', handleKeydown, { capture: true });
 			stopFollowController();
 			endReviewSession();
 			cleanupProject();
@@ -509,6 +535,7 @@
 		{getAllText}
 		onPublish={() => (showPublish = true)}
 		onFilesChanged={loadFiles}
+		onFindInFiles={() => (findInFilesOpen = true)}
 	/>
 
 	<main class="flex-1 flex overflow-hidden relative" style="--editor-grow: {$splitRatioStore}; --preview-grow: {1 - $splitRatioStore}">
@@ -521,23 +548,27 @@
 		{:else}
 			<aside class="w-56 flex-shrink-0 hidden md:flex flex-col h-full overflow-hidden">
 				<div class="flex-1 min-h-0">
-					<FileTree
-						{files}
-						activeFileId={previewFile?.id ?? activeFileId}
-						{entrypoint}
-						readOnly={!canEdit}
-						presence={$filePresenceStore}
-						onSelect={selectFile}
-						onCreate={createFile}
-						onCreateFolder={createFolder}
-						onUpload={uploadFiles}
-						onRename={renameFile}
-						onDelete={deleteFile}
-						onRenameFolder={renameFolder}
-						onDeleteFolder={deleteFolder}
-						onSetEntry={setEntry}
-						onCollapse={() => fileTreeCollapsedStore.set(true)}
-					/>
+					{#if findInFilesOpen}
+						<FindInFilesPanel openFiles={openFiles()} onReveal={revealInOpenFile} onClose={() => (findInFilesOpen = false)} />
+					{:else}
+						<FileTree
+							{files}
+							activeFileId={previewFile?.id ?? activeFileId}
+							{entrypoint}
+							readOnly={!canEdit}
+							presence={$filePresenceStore}
+							onSelect={selectFile}
+							onCreate={createFile}
+							onCreateFolder={createFolder}
+							onUpload={uploadFiles}
+							onRename={renameFile}
+							onDelete={deleteFile}
+							onRenameFolder={renameFolder}
+							onDeleteFolder={deleteFolder}
+							onSetEntry={setEntry}
+							onCollapse={() => fileTreeCollapsedStore.set(true)}
+						/>
+					{/if}
 				</div>
 				{#if activeEntry && (activePath.endsWith('.typ') || activePath.endsWith('.tex') || activePath.endsWith('.md'))}
 					<OutlinePanel text={activeEntry.text} filePath={activePath} bind:collapsed={outlineCollapsed} />
