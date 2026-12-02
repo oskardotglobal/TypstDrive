@@ -53,6 +53,12 @@ Choose **File > Find in Files**, or press **Cmd+Shift+F** on macOS or **Ctrl+Shi
 
 Click a result to open its file, jump to the match, and highlight the search term in the editor. Press Escape or use the close button to return to the file tree.
 
+## Switching files and running commands
+
+Press **Cmd+P** on macOS or **Ctrl+P** on Windows/Linux to open the file switcher. Type part of a filename to filter the list, use the arrow keys to choose a file, and press Enter to open it. Escape closes the switcher. While it is open, typing goes into its search field and the editor behind it stays inactive.
+
+Type **/** at the start of the file switcher's input to show the same commands as the editor's slash palette. For example, **/bold** filters to Bold. Use the arrow keys to choose a command and press Enter to run it at the editor's current selection. Delete the leading slash to return to searching files. Typing **/** directly in the editor also opens its slash command palette.
+
 ## Version history
 
 A project version is a snapshot of every file in the project, including images, and which file is the main file.

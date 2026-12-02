@@ -10,7 +10,7 @@
 	import FileTree from '#lib/components/project/FileTree.svelte';
 	import AssetPreview from '#lib/components/project/AssetPreview.svelte';
 	import MarkdownPreview from '#lib/components/project/MarkdownPreview.svelte';
-	import { isMarkdownPath } from '#lib/ts/editor/file-kind';
+	import { commentMarkerFor, editorFileKind, isMarkdownPath } from '#lib/ts/editor/file-kind';
 	import { resolveRelativePath } from '#lib/ts/editor/markdown-preview';
 	import { projectFileUrl } from '#lib/ts/drive/file-preview';
 	import ProjectToolbar from '#lib/components/project/ProjectToolbar.svelte';
@@ -53,6 +53,8 @@
 	import FindInFilesPanel from '#lib/components/project/FindInFilesPanel.svelte';
 	import { forgetPosition, rememberPosition, restorePosition } from '#lib/ts/editor/positions';
 	import OutlinePanel from '#lib/components/project/OutlinePanel.svelte';
+	import CommandPalette from '#lib/components/project/CommandPalette.svelte';
+	import { paletteOpenStore, openFilePalette } from '#lib/ts/editor/palette';
 
 	const projectId = page.params.id as string;
 
@@ -487,6 +489,18 @@
 		setProject(projectId);
 		startProjectReview();
 		const stopFollowController = createFollowController({ sources: presenceSources, activeFileId: () => activeFileId, openFile: followIntoFile });
+
+		function handleGlobalKey(event: KeyboardEvent) {
+			const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
+			const commandKey = isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
+			if (!commandKey || event.shiftKey || event.altKey || event.key.toLowerCase() !== 'p') return;
+			event.preventDefault();
+			event.stopPropagation();
+			if (event.repeat) return;
+			openFilePalette();
+		}
+		window.addEventListener('keydown', handleGlobalKey, { capture: true });
+
 		fetch(`/api/projects/${projectId}`)
 			.then((r) => r.json())
 			.then((p) => {
@@ -513,6 +527,7 @@
 
 		return () => {
 			window.removeEventListener('keydown', handleKeydown, { capture: true });
+			window.removeEventListener('keydown', handleGlobalKey, { capture: true });
 			stopFollowController();
 			endReviewSession();
 			cleanupProject();
@@ -637,6 +652,18 @@
 {#if ready && !readOnly}
 	<EditorContextMenu canComment={!readOnly} />
 	<SlashCommandPalette />
+{/if}
+
+{#if $paletteOpenStore}
+	<CommandPalette
+		{files}
+		{openTabs}
+		commandConfig={activeEntry && !readOnly ? {
+			fileKind: editorFileKind(activePath),
+			context: { insertDialogs: canEdit, embedDocuments: false, canComment: !readOnly, commentMarker: commentMarkerFor(editorFileKind(activePath)) }
+		} : null}
+		onSelectFile={selectFile}
+	/>
 {/if}
 
 {#if showPublish}
