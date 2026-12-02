@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ALL_TAB_GROUP_LIMIT, paletteSections, parsePaletteInput, type PaletteTab } from './palette-items';
+import { ALL_TAB_GROUP_LIMIT, nextPaletteTab, PALETTE_TABS, paletteSections, parsePaletteInput, type PaletteTab } from './palette-items';
 import type { ProjectFile } from '../drive/project-tree';
 import type { SlashConfig } from './slash/slash-session';
 
@@ -27,6 +27,21 @@ describe('palette input', () => {
         assert.deepEqual(parsePaletteInput('all', '/bo'), { tab: 'commands', query: 'bo' });
         assert.deepEqual(parsePaletteInput('files', '/'), { tab: 'commands', query: '' });
         assert.deepEqual(parsePaletteInput('files', 'bo'), { tab: 'files', query: 'bo' });
+    });
+
+    test('in the Text tab a slash is search text', () => {
+        assert.deepEqual(parsePaletteInput('text', '/bo'), { tab: 'text', query: '/bo' });
+    });
+
+    test('Tab cycles through all four tabs', () => {
+        assert.deepEqual(PALETTE_TABS, ['all', 'files', 'commands', 'text']);
+        assert.equal(nextPaletteTab('text', 1), 'all');
+        assert.equal(nextPaletteTab('all', -1), 'text');
+        assert.equal(nextPaletteTab('files', 1), 'commands');
+    });
+
+    test('the Text tab has no list sections of its own', () => {
+        assert.deepEqual(paletteSections('text', files, [], config, 'main'), []);
     });
 });
 

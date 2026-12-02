@@ -86,3 +86,28 @@ export function replacementAt(text: string, regex: RegExp, from: number, replace
     const replaced = text.replace(sticky, replace);
     return { matched, replacement: replaced.slice(from, replaced.length - (text.length - from - matched.length)) };
 }
+
+export interface FileMatch {
+    fileId: string;
+    path: string;
+    /** The file's whole text the match was found in. */
+    text: string;
+    match: TextMatch;
+}
+
+/** Searches files in path order, stopping after `limit` matches in total. */
+export function searchFiles(files: { id: string; path: string; text: string }[], regex: RegExp, limit = MAX_MATCHES): { results: FileMatch[]; truncated: boolean; fileCount: number } {
+    const results: FileMatch[] = [];
+    let truncated = false;
+    let fileCount = 0;
+    for (const file of [...files].sort((a, b) => a.path.localeCompare(b.path))) {
+        const found = findMatches(file.text, regex, limit - results.length);
+        if (found.matches.length) fileCount++;
+        for (const match of found.matches) results.push({ fileId: file.id, path: file.path, text: file.text, match });
+        if (found.truncated) {
+            truncated = true;
+            break;
+        }
+    }
+    return { results, truncated, fileCount };
+}

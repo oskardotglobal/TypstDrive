@@ -50,11 +50,10 @@
 	import { loadTabs, sameTabs, saveTabs, tabAfterClosing, tabsAfterOpening } from '#lib/ts/editor/tabs';
 	import { editorSettingsStore } from '#lib/ts/editor/settings';
 	import { loadLspPolicy, lspEnabledStore } from '#lib/ts/editor/lsp/policy';
-	import FindReplaceDialog from '#lib/components/project/FindReplaceDialog.svelte';
 	import type { FindOptions } from '#lib/ts/editor/find-in-files';
 	import { forgetPosition, rememberPosition, restorePosition } from '#lib/ts/editor/positions';
-	import CommandPalette from '#lib/components/project/CommandPalette.svelte';
-	import { paletteOpenStore, openFilePalette } from '#lib/ts/editor/palette';
+	import SearchEverywhere from '#lib/components/project/SearchEverywhere.svelte';
+	import { closePalette, paletteOpenStore, openFilePalette, openTextSearch } from '#lib/ts/editor/palette';
 	import OutlinePanel from '#lib/components/project/OutlinePanel.svelte';
 	import { noteFileOpened } from '#lib/ts/editor/recent-files';
 
@@ -73,8 +72,6 @@
 	let draftsActive = $state(false);
 	let showPublish = $state(false);
 	let ready = $state(false);
-	let findDialog = $state<'find' | 'replace' | null>(null);
-	let findRequest = $state(0);
 	let outlineCollapsed = $state(false);
 
 	const viewerId = $userStore?.id ?? null;
@@ -241,7 +238,7 @@
 		if (!file) return;
 		pendingSelection = { path: file.path, offset, search };
 		selectFile(file);
-		findDialog = null;
+		closePalette();
 	}
 
 	async function syncCursorToPreview(point: PagePoint) {
@@ -525,8 +522,7 @@
 			if ((key !== 'f' && key !== 'h') || !event.shiftKey || !(isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey)) return;
 			event.preventDefault();
 			event.stopPropagation();
-			findDialog = key === 'h' && canEdit ? 'replace' : 'find';
-			findRequest++;
+			openTextSearch(key === 'h' && canEdit);
 		}
 		window.addEventListener('keydown', handleKeydown, { capture: true });
 
@@ -555,8 +551,8 @@
 		{getAllText}
 		onPublish={() => (showPublish = true)}
 		onFilesChanged={loadFiles}
-		onFindInFiles={() => { findDialog = 'find'; findRequest++; }}
-		onReplaceInFiles={canEdit ? () => { findDialog = 'replace'; findRequest++; } : undefined}
+		onFindInFiles={() => openTextSearch(false)}
+		onReplaceInFiles={canEdit ? () => openTextSearch(true) : undefined}
 	/>
 
 	<main class="flex-1 flex overflow-hidden relative" style="--editor-grow: {$splitRatioStore}; --preview-grow: {1 - $splitRatioStore}">
@@ -656,20 +652,8 @@
 	<SlashCommandPalette />
 {/if}
 
-{#if findDialog}
-	<FindReplaceDialog
-		mode={findDialog}
-		request={findRequest}
-		canReplace={canEdit}
-		suggesting={$suggestingModeStore}
-		files={openFiles()}
-		onReveal={revealInOpenFile}
-		onClose={() => (findDialog = null)}
-	/>
-{/if}
-
 {#if $paletteOpenStore}
-	<CommandPalette
+	<SearchEverywhere
 		{projectId}
 		{files}
 		{openTabs}
@@ -678,6 +662,10 @@
 			context: { insertDialogs: canEdit, embedDocuments: false, canComment: !readOnly, commentMarker: commentMarkerFor(editorFileKind(activePath)) }
 		} : null}
 		onSelectFile={selectFile}
+		textFiles={openFiles()}
+		canReplace={canEdit}
+		suggesting={$suggestingModeStore}
+		onReveal={revealInOpenFile}
 	/>
 {/if}
 
