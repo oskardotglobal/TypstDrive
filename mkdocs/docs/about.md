@@ -29,7 +29,7 @@ Typserif is released under the [Apache License 2.0](https://github.com/SirBlobby
 
 The software comes with no warranty.
 
-When an administrator changes the site name, logo or colors, a small "Powered by Typserif" link credits the project: in the status bar at the bottom of the editor, and in the corner of other pages.
+When an administrator changes the site name, logo or colors, a small "Powered by Typserif" link is shown in the corner of each page except the editor, preview, presentation and public slides pages, to credit the project.
 
 ## Acknowledgements
 

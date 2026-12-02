@@ -3,10 +3,6 @@
     import { currentKeybind } from '../ts/editor/keybinds/keybinds-store';
     import { shortcutText, editShortcuts } from '../ts/editor/keybinds/key-format';
     import { keybindActions } from '../ts/editor/keybinds/keybind-actions';
-    import { onMount } from 'svelte';
-    import { brandingStore, claimStatusBarCredit, PROJECT_URL } from '../ts/themes/branding';
-
-    onMount(() => claimStatusBarCredit());
 
     let showStatsModal = $state(false);
     let showShortcuts = $state(false);
@@ -48,65 +44,49 @@
         {/if}
     </div>
 
-    <div class="flex items-center gap-2">
-        <div class="relative">
-            <button
-                onclick={(e) => { e.stopPropagation(); showShortcuts = !showShortcuts; }}
-                aria-label="Keyboard shortcuts"
-                aria-expanded={showShortcuts}
-                class="flex items-center gap-1 px-2 py-0.5 rounded transition-colors hover:bg-[var(--color-surface-sunken)] opacity-60 hover:opacity-100"
-            >
-                <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="M6 8h.001M10 8h.001M14 8h.001M18 8h.001M8 12h.001M12 12h.001M16 12h.001M7 16h10"/></svg>
-                Shortcuts
-            </button>
+    <div class="relative">
+        <button
+            onclick={(e) => { e.stopPropagation(); showShortcuts = !showShortcuts; }}
+            aria-label="Keyboard shortcuts"
+            aria-expanded={showShortcuts}
+            class="flex items-center gap-1 px-2 py-0.5 rounded transition-colors hover:bg-[var(--color-surface-sunken)] opacity-60 hover:opacity-100"
+        >
+            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="M6 8h.001M10 8h.001M14 8h.001M18 8h.001M8 12h.001M12 12h.001M16 12h.001M7 16h10"/></svg>
+            Shortcuts
+        </button>
 
-            {#if showShortcuts}
-                <!-- svelte-ignore a11y_no_static_element_interactions -->
-                <!-- svelte-ignore a11y_click_events_have_key_events -->
-                <div
-                    class="absolute bottom-full right-0 mb-2 w-72 rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] shadow-xl text-xs"
-                    onclick={(e) => e.stopPropagation()}
-                >
-                    <p class="px-3 pt-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-ink-muted)]">Project</p>
-                    {#each projectShortcuts as s}
-                        <div class="flex items-center justify-between px-3 py-0.5">
-                            <span class="text-[var(--color-ink-muted)]">{s.label}</span>
-                            <span class="flex gap-1">
-                                {#each s.keys as key}
-                                    <kbd class="rounded border border-[var(--color-line)] bg-[var(--color-surface-muted)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--color-ink)]">{key}</kbd>
-                                {/each}
-                            </span>
-                        </div>
-                    {/each}
-                    <div class="h-px bg-[var(--color-line)] my-1.5 mx-3"></div>
-                    <p class="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-ink-muted)]">Editor</p>
-                    {#each editorShortcuts as s}
-                        <div class="flex items-center justify-between px-3 py-0.5">
-                            <span class="text-[var(--color-ink-muted)]">{s.label}</span>
-                            <span class="flex gap-1">
-                                {#each s.keys as key}
-                                    <kbd class="rounded border border-[var(--color-line)] bg-[var(--color-surface-muted)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--color-ink)]">{key}</kbd>
-                                {/each}
-                            </span>
-                        </div>
-                    {/each}
-                    <div class="pb-2"></div>
-                </div>
-            {/if}
-        </div>
-
-        {#if $brandingStore.customized}
-            <div class="h-3.5 w-px bg-[var(--color-line)]" aria-hidden="true"></div>
-            <a
-                href={PROJECT_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                title="Powered by TypstDrive"
-                class="flex items-center gap-1.5 rounded px-1.5 py-0.5 text-[var(--color-ink-muted)] transition-colors hover:bg-[var(--color-surface-sunken)] hover:text-[var(--color-ink)]"
+        {#if showShortcuts}
+            <!-- svelte-ignore a11y_no_static_element_interactions -->
+            <!-- svelte-ignore a11y_click_events_have_key_events -->
+            <div
+                class="absolute bottom-full right-0 mb-2 w-72 rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] shadow-xl text-xs"
+                onclick={(e) => e.stopPropagation()}
             >
-                <img src="/favicon.png" alt="" class="h-3.5 w-3.5 rounded-sm bg-[#4f46e5] p-px" />
-                Powered by TypstDrive
-            </a>
+                <p class="px-3 pt-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-ink-muted)]">Project</p>
+                {#each projectShortcuts as s}
+                    <div class="flex items-center justify-between px-3 py-0.5">
+                        <span class="text-[var(--color-ink-muted)]">{s.label}</span>
+                        <span class="flex gap-1">
+                            {#each s.keys as key}
+                                <kbd class="rounded border border-[var(--color-line)] bg-[var(--color-surface-muted)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--color-ink)]">{key}</kbd>
+                            {/each}
+                        </span>
+                    </div>
+                {/each}
+                <div class="h-px bg-[var(--color-line)] my-1.5 mx-3"></div>
+                <p class="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-ink-muted)]">Editor</p>
+                {#each editorShortcuts as s}
+                    <div class="flex items-center justify-between px-3 py-0.5">
+                        <span class="text-[var(--color-ink-muted)]">{s.label}</span>
+                        <span class="flex gap-1">
+                            {#each s.keys as key}
+                                <kbd class="rounded border border-[var(--color-line)] bg-[var(--color-surface-muted)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--color-ink)]">{key}</kbd>
+                            {/each}
+                        </span>
+                    </div>
+                {/each}
+                <div class="pb-2"></div>
+            </div>
         {/if}
     </div>
 </div>
