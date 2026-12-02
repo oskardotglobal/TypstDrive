@@ -10,7 +10,7 @@
 - Replaced preview requests with a live preview over WebSockets that sends only the pages that changed (7db1967)
 - Moved the error bar below the preview, full width, with the code, line and hints for every error (0a84ae5)
 - Redesigned team settings with sections, role icons and an overview of storage and content (21dbf5a)
-- Gave every person and team their own lowercase package name space, fixed at their first publish (0adb49e)
+- Gave every person and team their own lowercase package namespace, fixed at their first publish (0adb49e)
 - Made usernames unique regardless of capital letters, and reserved `preview`, `local`, `typstdrive` and `template` (0adb49e)
 - Rebuilt all emails on one design that follows a theme in light and dark mode (5709d23)
 - Logged object storage listing failures that were silent before (c4714fb)
