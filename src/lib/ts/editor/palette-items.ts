@@ -8,7 +8,14 @@ export type PaletteItem =
     | { kind: 'file'; id: string; file: ProjectFile }
     | { kind: 'command'; id: string; command: SlashCommand };
 
-export type PaletteTab = 'all' | 'files' | 'commands';
+export type PaletteTab = 'all' | 'files' | 'commands' | 'text';
+
+export const PALETTE_TABS: PaletteTab[] = ['all', 'files', 'commands', 'text'];
+
+export function nextPaletteTab(tab: PaletteTab, step: 1 | -1): PaletteTab {
+    const index = PALETTE_TABS.indexOf(tab);
+    return PALETTE_TABS[(index + step + PALETTE_TABS.length) % PALETTE_TABS.length];
+}
 
 export interface PaletteSection {
     title: 'Recently opened' | 'Files' | 'Commands';
@@ -19,7 +26,7 @@ export interface PaletteSection {
 export const ALL_TAB_GROUP_LIMIT = 5;
 
 export function parsePaletteInput(tab: PaletteTab, raw: string): { tab: PaletteTab; query: string } {
-    if (raw.startsWith('/')) return { tab: 'commands', query: raw.slice(1) };
+    if (raw.startsWith('/') && tab !== 'text') return { tab: 'commands', query: raw.slice(1) };
     return { tab, query: raw };
 }
 
@@ -46,6 +53,7 @@ function commandItems(config: SlashConfig, query: string): PaletteItem[] {
 }
 
 export function paletteSections(tab: PaletteTab, files: ProjectFile[], recent: string[], config: SlashConfig | null, query: string, openTabs: string[] = []): PaletteSection[] {
+    if (tab === 'text') return [];
     if (tab === 'commands') {
         if (!config) return [];
         const items = commandItems(config, query);

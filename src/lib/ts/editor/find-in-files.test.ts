@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildMatcher, findMatches, MAX_MATCHES, replacementAt, type FindOptions } from './find-in-files';
+import { buildMatcher, findMatches, MAX_MATCHES, replacementAt, searchFiles, type FindOptions } from './find-in-files';
 
 const opts = (query: string, o: Partial<FindOptions> = {}): FindOptions => ({ query, matchCase: false, wholeWord: false, regex: false, ...o });
 const text = 'Attention here.\nself-attention and attentional\r\nnone';
@@ -110,5 +110,23 @@ describe('find in files', () => {
         const hash = buildMatcher(opts('\\#\\w+', { regex: true }));
         assert.ok(hash?.ok);
         assert.deepEqual(findMatches('#set and #show', hash.regex).matches.map((x) => x.text), ['#set', '#show']);
+    });
+
+    test('searches files in path order and caps the total', () => {
+        const m = buildMatcher(opts('ab'));
+        assert.ok(m?.ok);
+        const docs = [
+            { id: 'z', path: 'z.typ', text: 'ab ab' },
+            { id: 'a', path: 'a/a.typ', text: 'none' },
+            { id: 'm', path: 'm.typ', text: 'ab' }
+        ];
+        const all = searchFiles(docs, m.regex);
+        assert.deepEqual(all.results.map((r) => [r.fileId, r.match.from]), [['m', 0], ['z', 0], ['z', 3]]);
+        assert.equal(all.fileCount, 2);
+        assert.equal(all.truncated, false);
+        const capped = searchFiles(docs, m.regex, 2);
+        assert.deepEqual(capped.results.map((r) => r.fileId), ['m', 'z']);
+        assert.equal(capped.truncated, true);
+        assert.equal(capped.results[1].text, 'ab ab');
     });
 });
