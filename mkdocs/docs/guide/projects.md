@@ -43,13 +43,15 @@ The project editor has the same formatting tools, page settings, preview, view m
 
 ## Switching files and running commands
 
-Press **Cmd+P** on macOS or **Ctrl+P** on Windows/Linux to open the file switcher. Type part of a filename to filter the list, use the arrow keys to choose a file, and press Enter to open it. Escape closes the switcher. While it is open, typing goes into its search field and the editor behind it stays inactive.
+Press **Cmd+P** on macOS or **Ctrl+P** on Windows/Linux to open the search popup. It appears near the top of the window without dimming or blurring the editor. Type to filter, use the arrow keys to choose a result, and press Enter to open a file or run a command. Escape or a click outside closes it. While it is open, typing goes into its search field and the editor behind it stays inactive.
 
-The switcher includes all project files: text, images, PDFs, fonts and other assets. Selecting an image or PDF opens its preview; other assets offer a download. Open editor tabs appear first when the search is empty.
+The popup has three tabs. Press Tab or Shift+Tab to switch between them, or click one. Press **Cmd+P** or **Ctrl+P** again while the popup is open to jump to the Files tab.
 
-The switcher appears near the top of the window without dimming or blurring the editor. Compact, single-line results show filenames alongside their folders, or commands alongside their descriptions. Its results area grows with the visible results up to a maximum height, then scrolls for longer lists, and fits within shorter windows. Empty results stay compact.
+- **All** shows matching files and commands in separate groups, with the first few of each. With an empty search it lists only recently opened files and open tabs.
+- **Files** includes all project files: text, images, PDFs, fonts and other assets. Selecting an image or PDF opens its preview; other assets offer a download. Open editor tabs, then recently opened files, appear first when the search is empty.
+- **Commands** shows the same commands as the editor's slash palette, grouped by type. For example, typing **bold** filters to Bold, and Enter runs it at the editor's current selection. Commands need a text file you can edit to be open.
 
-Type **/** at the start of the file switcher's input to show the same commands as the editor's slash palette. For example, **/bold** filters to Bold. Use the arrow keys to choose a command and press Enter to run it at the editor's current selection. Delete the leading slash to return to searching files. Typing **/** directly in the editor also opens its slash command palette.
+Typing **/** at the start of the search switches to the Commands tab; the slash itself is not kept. Press Backspace in an empty Commands search to return to All. The results area keeps the same height while you type, and longer lists scroll. Typing **/** directly in the editor still opens its slash command palette.
 
 ## Document outline
 
