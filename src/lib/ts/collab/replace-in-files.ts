@@ -17,10 +17,15 @@ export function captureTargets(text: Y.Text, matches: TextMatch[]): ReplaceTarge
 }
 
 /**
- * Replaces every target whose text is still what was found, in one transaction
- * without an origin so the editor's undo manager reverts it in a single step.
+ * Replaces every target where the query still matches with the text that was found, in one
+ * transaction without an origin so the editor's undo manager reverts it in a single step.
+ * `replaceAt` matches the query at an offset of the current text and returns the replacement.
  */
-export function applyReplacements(text: Y.Text, targets: ReplaceTarget[], replacementOf: (current: string) => string): { replaced: number; skipped: number } {
+export function applyReplacements(
+    text: Y.Text,
+    targets: ReplaceTarget[],
+    replaceAt: (current: string, from: number) => { matched: string; replacement: string } | null
+): { replaced: number; skipped: number } {
     const doc = text.doc;
     if (!doc) return { replaced: 0, skipped: targets.length };
     const current = text.toString();
@@ -29,8 +34,9 @@ export function applyReplacements(text: Y.Text, targets: ReplaceTarget[], replac
         const from = Y.createAbsolutePositionFromRelativePosition(target.from, doc);
         const to = Y.createAbsolutePositionFromRelativePosition(target.to, doc);
         if (!from || !to || from.type !== text || to.type !== text) continue;
-        if (current.slice(from.index, to.index) !== target.expected) continue;
-        edits.push({ from: from.index, to: to.index, insert: replacementOf(target.expected) });
+        const found = replaceAt(current, from.index);
+        if (!found || found.matched !== target.expected || from.index + found.matched.length !== to.index) continue;
+        edits.push({ from: from.index, to: to.index, insert: found.replacement });
     }
     edits.sort((a, b) => b.from - a.from);
     const applied = edits.filter((edit, i) => i === 0 || edit.to <= edits[i - 1].from);

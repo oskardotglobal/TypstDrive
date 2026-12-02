@@ -28,7 +28,8 @@ function escapeRegex(text: string) {
 export function buildMatcher(options: FindOptions): { ok: true; regex: RegExp } | { ok: false; error: string } | null {
     const { query } = options;
     if (!query || (!options.regex && query.length < 2)) return null;
-    const flags = options.matchCase ? 'gu' : 'giu';
+    // `u` only where Whole words needs `\p{…}`: without it, escapes such as `\#` stay valid.
+    const flags = `gm${options.matchCase ? '' : 'i'}${options.wholeWord ? 'u' : ''}`;
     const source = options.regex ? query : escapeRegex(query);
     try {
         new RegExp(source, flags);
@@ -69,7 +70,19 @@ export function findMatches(text: string, regex: RegExp, limit = MAX_MATCHES): {
     return { matches, truncated: false };
 }
 
-export function replacementFor(match: string, regex: RegExp, replace: string, regexMode: boolean): string {
-    if (!regexMode) return replace;
-    return match.replace(new RegExp(regex.source, regex.flags.replace('g', '')), replace);
+/**
+ * Matches the query exactly at `from` in the full text and expands the replacement there,
+ * so lookarounds, `\B` and `` $` ``/`$'` see the surrounding text. `null` when the query
+ * no longer matches at `from`.
+ */
+export function replacementAt(text: string, regex: RegExp, from: number, replace: string, regexMode: boolean): { matched: string; replacement: string } | null {
+    const sticky = new RegExp(regex.source, regex.flags.replace('g', '') + 'y');
+    sticky.lastIndex = from;
+    const found = sticky.exec(text);
+    if (!found || found[0].length === 0) return null;
+    const matched = found[0];
+    if (!regexMode) return { matched, replacement: replace };
+    sticky.lastIndex = from;
+    const replaced = text.replace(sticky, replace);
+    return { matched, replacement: replaced.slice(from, replaced.length - (text.length - from - matched.length)) };
 }
