@@ -7,6 +7,16 @@ import {
 	findReferencesKeymap
 } from '@codemirror/lsp-client';
 import { keymap, ViewPlugin, EditorView } from '@codemirror/view';
+import { docsSectionLabel } from './docs-link';
+
+function svgIcon(d: string, size: number) {
+	const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+	for (const [name, value] of Object.entries({ viewBox: '0 0 24 24', width: String(size), height: String(size), fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false' })) icon.setAttribute(name, value);
+	const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+	path.setAttribute('d', d);
+	icon.appendChild(path);
+	return icon;
+}
 
 function processHoverTooltip(tooltip: HTMLElement) {
 	if (tooltip.querySelector('.cm-lsp-hover-content')) return;
@@ -49,30 +59,22 @@ function processHoverTooltip(tooltip: HTMLElement) {
 		return;
 	}
 
-	const docsButton = document.createElement('a');
-	docsButton.href = safeHref;
-	docsButton.target = '_blank';
-	docsButton.rel = 'noopener noreferrer';
-	docsButton.title = 'Open documentation';
-	docsButton.setAttribute('aria-label', 'Open documentation');
-	docsButton.className = 'cm-lsp-docs-btn';
+	const footer = document.createElement('div');
+	footer.className = 'cm-lsp-tooltip-footer';
+	footer.appendChild(svgIcon('M12 21V7a2 2 0 0 0-2-2H3v14h7a2 2 0 0 1 2 2zm0 0V7a2 2 0 0 1 2-2h7v14h-7a2 2 0 0 0-2 2z', 14));
+	const label = document.createElement('span');
+	label.className = 'cm-lsp-tooltip-footer-label';
+	label.textContent = docsSectionLabel(safeHref);
+	footer.appendChild(label);
 
-	const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-	icon.setAttribute('viewBox', '0 0 24 24');
-	icon.setAttribute('width', '16');
-	icon.setAttribute('height', '16');
-	icon.setAttribute('fill', 'none');
-	icon.setAttribute('stroke', 'currentColor');
-	icon.setAttribute('stroke-width', '2');
-	icon.setAttribute('stroke-linecap', 'round');
-	icon.setAttribute('stroke-linejoin', 'round');
-	icon.setAttribute('aria-hidden', 'true');
-	icon.setAttribute('focusable', 'false');
-	const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-	path.setAttribute('d', 'M15 3h6v6M10 14 21 3M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5');
-	icon.appendChild(path);
-	docsButton.appendChild(icon);
-	tooltip.appendChild(docsButton);
+	const docsLink = document.createElement('a');
+	docsLink.href = safeHref;
+	docsLink.target = '_blank';
+	docsLink.rel = 'noopener noreferrer';
+	docsLink.className = 'cm-lsp-docs-link';
+	docsLink.append('Open docs', svgIcon('M15 3h6v6M10 14 21 3M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5', 12));
+	footer.appendChild(docsLink);
+	tooltip.appendChild(footer);
 	tooltip.classList.add('cm-lsp-has-docs');
 	docsParent?.remove();
 }
@@ -132,34 +134,41 @@ const hoverTooltipTheme = EditorView.baseTheme({
 		overflow: 'auto',
 		overscrollBehavior: 'contain',
 	},
-	'.cm-lsp-hover-tooltip.cm-lsp-has-docs .cm-lsp-hover-content > :first-child': {
-		marginRight: '44px',
+	'.cm-lsp-hover-tooltip .cm-lsp-tooltip-footer': {
+		display: 'flex',
+		flex: '0 0 auto',
+		alignItems: 'center',
+		gap: '6px',
+		padding: '3px 8px',
+		backgroundColor: 'var(--color-surface-muted)',
+		borderTop: '1px solid var(--color-line)',
+		color: 'var(--color-ink-muted)',
+		fontSize: '11.5px',
+		lineHeight: '1.6',
 	},
-	'.cm-lsp-hover-tooltip .cm-lsp-docs-btn': {
-		position: 'absolute',
-		top: '6px',
-		right: '20px',
-		zIndex: '1',
+	'.cm-lsp-hover-tooltip .cm-lsp-tooltip-footer-label': {
+		minWidth: '0',
+		overflow: 'hidden',
+		textOverflow: 'ellipsis',
+		whiteSpace: 'nowrap',
+	},
+	'.cm-lsp-hover-tooltip .cm-lsp-tooltip-footer a.cm-lsp-docs-link': {
 		display: 'inline-flex',
 		alignItems: 'center',
-		justifyContent: 'center',
-		boxSizing: 'border-box',
-		width: '26px',
-		height: '26px',
+		gap: '3px',
+		marginLeft: 'auto',
+		flexShrink: '0',
 		color: 'var(--color-accent)',
-		backgroundColor: 'color-mix(in srgb, var(--color-accent) 12%, var(--editor-tooltip-surface, var(--color-surface)))',
-		border: '1px solid color-mix(in srgb, var(--color-accent) 40%, transparent)',
-		borderRadius: '4px',
+		fontWeight: '600',
 		textDecoration: 'none',
-		boxShadow: '0 1px 4px rgb(0 0 0 / 0.18)',
-		cursor: 'pointer',
 	},
-	'.cm-lsp-hover-tooltip .cm-lsp-docs-btn:hover': {
-		backgroundColor: 'color-mix(in srgb, var(--color-accent) 22%, var(--editor-tooltip-surface, var(--color-surface)))',
+	'.cm-lsp-hover-tooltip .cm-lsp-tooltip-footer a.cm-lsp-docs-link:hover': {
+		textDecoration: 'underline',
 	},
-	'.cm-lsp-hover-tooltip .cm-lsp-docs-btn:focus-visible': {
+	'.cm-lsp-hover-tooltip .cm-lsp-tooltip-footer a.cm-lsp-docs-link:focus-visible': {
 		outline: '2px solid var(--color-accent)',
-		outlineOffset: '2px',
+		outlineOffset: '1px',
+		borderRadius: '2px',
 	},
 	'.cm-lsp-hover-tooltip p': {
 		margin: '4px 0',
