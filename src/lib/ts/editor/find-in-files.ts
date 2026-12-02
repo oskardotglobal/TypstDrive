@@ -28,13 +28,16 @@ function escapeRegex(text: string) {
 export function buildMatcher(options: FindOptions): { ok: true; regex: RegExp } | { ok: false; error: string } | null {
     const { query } = options;
     if (!query || (!options.regex && query.length < 2)) return null;
-    let source = options.regex ? query : escapeRegex(query);
-    if (options.wholeWord) source = `(?<!${WORD})(?:${source})(?!${WORD})`;
+    const flags = options.matchCase ? 'gu' : 'giu';
+    const source = options.regex ? query : escapeRegex(query);
     try {
-        return { ok: true, regex: new RegExp(source, options.matchCase ? 'gu' : 'giu') };
+        new RegExp(source, flags);
     } catch (error) {
-        return { ok: false, error: error instanceof Error ? error.message : String(error) };
+        const message = error instanceof Error ? error.message : String(error);
+        const reason = message.replace(/^Invalid regular expression:\s*(?:\/.*\/[a-z]*:\s*)?/s, '');
+        return { ok: false, error: reason.charAt(0).toUpperCase() + reason.slice(1) };
     }
+    return { ok: true, regex: new RegExp(options.wholeWord ? `(?<!${WORD})(?:${source})(?!${WORD})` : source, flags) };
 }
 
 export function findMatches(text: string, regex: RegExp, limit = MAX_MATCHES): { matches: TextMatch[]; truncated: boolean } {

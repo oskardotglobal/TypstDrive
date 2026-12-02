@@ -41,6 +41,10 @@ describe('find in files', () => {
         const bad = buildMatcher(opts('(', { regex: true }));
         assert.equal(bad?.ok, false);
         assert.ok(bad && !bad.ok && bad.error.length > 0);
+        const wrapped = buildMatcher(opts('(', { regex: true, wholeWord: true }));
+        assert.ok(wrapped && !wrapped.ok);
+        assert.ok(!wrapped.error.includes('\\p{L}'), wrapped.error);
+        assert.ok(!wrapped.error.startsWith('Invalid regular expression'), wrapped.error);
     });
 
     test('plain queries treat regex characters literally', () => {
