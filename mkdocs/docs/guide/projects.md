@@ -55,9 +55,15 @@ Click a result to open its file, jump to the match, and highlight the search ter
 
 ## Switching files and running commands
 
-Press **Cmd+P** on macOS or **Ctrl+P** on Windows/Linux to open the file switcher. Type part of a filename to filter the list, use the arrow keys to choose a file, and press Enter to open it. Escape closes the switcher. While it is open, typing goes into its search field and the editor behind it stays inactive.
+Press **Cmd+P** on macOS or **Ctrl+P** on Windows/Linux to open the search popup. It appears near the top of the window without dimming or blurring the editor. Type to filter, use the arrow keys to choose a result, and press Enter to open a file or run a command. Escape or a click outside closes it. While it is open, typing goes into its search field and the editor behind it stays inactive.
 
-Type **/** at the start of the file switcher's input to show the same commands as the editor's slash palette. For example, **/bold** filters to Bold. Use the arrow keys to choose a command and press Enter to run it at the editor's current selection. Delete the leading slash to return to searching files. Typing **/** directly in the editor also opens its slash command palette.
+The popup has three tabs. Press Tab or Shift+Tab to switch between them, or click one. Press **Cmd+P** or **Ctrl+P** again while the popup is open to jump to the Files tab.
+
+- **All** shows matching files and commands in separate groups, with the first few of each. With an empty search it lists recently opened files.
+- **Files** includes all project files: text, images, PDFs, fonts and other assets. Selecting an image or PDF opens its preview; other assets offer a download. Recently opened files and open editor tabs appear first when the search is empty.
+- **Commands** shows the same commands as the editor's slash palette, grouped by type. For example, typing **bold** filters to Bold, and Enter runs it at the editor's current selection. Commands need a text file you can edit to be open.
+
+Typing **/** at the start of the search switches to the Commands tab; the slash itself is not kept. Press Backspace in an empty Commands search to return to All. The results area keeps the same height while you type, and longer lists scroll. Typing **/** directly in the editor still opens its slash command palette.
 
 ## Version history
 
