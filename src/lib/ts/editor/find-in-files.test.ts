@@ -1,0 +1,80 @@
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { buildMatcher, findMatches, MAX_MATCHES, replacementFor, type FindOptions } from './find-in-files';
+
+const opts = (query: string, o: Partial<FindOptions> = {}): FindOptions => ({ query, matchCase: false, wholeWord: false, regex: false, ...o });
+const text = 'Attention here.\nself-attention and attentional\r\nnone';
+
+describe('find in files', () => {
+    test('case-insensitive by default, case-sensitive on request', () => {
+        const m = buildMatcher(opts('attention'));
+        assert.ok(m?.ok);
+        assert.equal(findMatches(text, m.regex).matches.length, 3);
+        const c = buildMatcher(opts('attention', { matchCase: true }));
+        assert.ok(c?.ok);
+        assert.equal(findMatches(text, c.regex).matches.length, 2);
+    });
+
+    test('whole words skip attentional and keep self-attention', () => {
+        const m = buildMatcher(opts('attention', { wholeWord: true }));
+        assert.ok(m?.ok);
+        assert.deepEqual(findMatches(text, m.regex).matches.map((x) => [x.line, x.column]), [[1, 0], [2, 5]]);
+    });
+
+    test('reports offsets, line text without carriage return and columns', () => {
+        const m = buildMatcher(opts('attentional'));
+        assert.ok(m?.ok);
+        const [match] = findMatches(text, m.regex).matches;
+        assert.equal(match.lineText, 'self-attention and attentional');
+        assert.equal(match.line, 2);
+        assert.equal(match.column, 19);
+        assert.equal(text.slice(match.from, match.to), 'attentional');
+        const n = buildMatcher(opts('none'));
+        assert.ok(n?.ok);
+        assert.deepEqual(findMatches(text, n.regex).matches.map((x) => [x.line, x.column, x.lineText]), [[3, 0, 'none']]);
+    });
+
+    test('short plain queries are ignored, invalid regex reports an error', () => {
+        assert.equal(buildMatcher(opts('')), null);
+        assert.equal(buildMatcher(opts('a')), null);
+        assert.ok(buildMatcher(opts('a', { regex: true }))?.ok);
+        const bad = buildMatcher(opts('(', { regex: true }));
+        assert.equal(bad?.ok, false);
+        assert.ok(bad && !bad.ok && bad.error.length > 0);
+    });
+
+    test('plain queries treat regex characters literally', () => {
+        const m = buildMatcher(opts('a.b'));
+        assert.ok(m?.ok);
+        assert.deepEqual(findMatches('axb a.b', m.regex).matches.map((x) => x.from), [4]);
+    });
+
+    test('regex that matches empty strings does not hang or return empty matches', () => {
+        const m = buildMatcher(opts('x*', { regex: true }));
+        assert.ok(m?.ok);
+        assert.deepEqual(findMatches('axxb', m.regex).matches.map((x) => x.text), ['xx']);
+        for (const query of ['^', '\\b', '$']) {
+            const e = buildMatcher(opts(query, { regex: true }));
+            assert.ok(e?.ok);
+            assert.deepEqual(findMatches('ab cd\nef', e.regex).matches, []);
+        }
+    });
+
+    test('results stop at the limit', () => {
+        const m = buildMatcher(opts('ab'));
+        assert.ok(m?.ok);
+        const r = findMatches('ab '.repeat(1500), m.regex);
+        assert.equal(r.matches.length, MAX_MATCHES);
+        assert.equal(r.truncated, true);
+        assert.equal(findMatches('ab ab', m.regex).truncated, false);
+    });
+
+    test('replacement expands groups only in regex mode', () => {
+        const re = buildMatcher(opts('(\\w+)-attention', { regex: true }));
+        assert.ok(re?.ok);
+        assert.equal(replacementFor('self-attention', re.regex, '$1 attention', true), 'self attention');
+        const plain = buildMatcher(opts('attention'));
+        assert.ok(plain?.ok);
+        assert.equal(replacementFor('attention', plain.regex, '$& $1', false), '$& $1');
+    });
+});
