@@ -26,19 +26,6 @@ export const defaultBranding: Branding = {
 
 export const brandingStore = writable<Branding>(defaultBranding);
 
-/** How many mounted status bars show the credit inline; the floating credit hides while any do. */
-export const statusBarCreditStore = writable(0);
-
-export function claimStatusBarCredit(): () => void {
-    statusBarCreditStore.update((count) => count + 1);
-    let released = false;
-    return () => {
-        if (released) return;
-        released = true;
-        statusBarCreditStore.update((count) => Math.max(0, count - 1));
-    };
-}
-
 export function toSettings(branding: Branding): BrandingSettings {
     return {
         site_name: branding.site_name,
