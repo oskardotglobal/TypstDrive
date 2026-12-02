@@ -50,11 +50,12 @@
 	import { loadTabs, sameTabs, saveTabs, tabAfterClosing, tabsAfterOpening } from '#lib/ts/editor/tabs';
 	import { editorSettingsStore } from '#lib/ts/editor/settings';
 	import { loadLspPolicy, lspEnabledStore } from '#lib/ts/editor/lsp/policy';
-	import FindInFilesPanel from '#lib/components/project/FindInFilesPanel.svelte';
+	import FindReplaceDialog from '#lib/components/project/FindReplaceDialog.svelte';
+	import type { FindOptions } from '#lib/ts/editor/find-in-files';
 	import { forgetPosition, rememberPosition, restorePosition } from '#lib/ts/editor/positions';
-	import OutlinePanel from '#lib/components/project/OutlinePanel.svelte';
 	import CommandPalette from '#lib/components/project/CommandPalette.svelte';
 	import { paletteOpenStore, openFilePalette } from '#lib/ts/editor/palette';
+	import OutlinePanel from '#lib/components/project/OutlinePanel.svelte';
 	import { noteFileOpened } from '#lib/ts/editor/recent-files';
 
 	const projectId = page.params.id as string;
@@ -72,8 +73,8 @@
 	let draftsActive = $state(false);
 	let showPublish = $state(false);
 	let ready = $state(false);
+	let findDialog = $state<'find' | 'replace' | null>(null);
 	let outlineCollapsed = $state(false);
-	let findInFilesOpen = $state(false);
 
 	const viewerId = $userStore?.id ?? null;
 
@@ -81,7 +82,7 @@
 	let canEdit = $derived(role === 'owner' || role === 'editor');
 	const editorExtensions = [reviewExtensions(), cursorClickSync(syncPreviewToCursor), caretFollower(followCaret)];
 	let jumpTo = $state<(PagePoint & { seq: number }) | null>(null);
-	let pendingSelection = $state<{ path: string; offset: number; searchQuery?: string } | null>(null);
+	let pendingSelection = $state<{ path: string; offset: number; search?: FindOptions } | null>(null);
 	let showPreview = $derived($previewVisibleStore || readOnly);
 	let previewPoppedOut = $derived($previewWindowStore && !readOnly);
 	let previewFile = $derived(files.find((f) => f.id === previewFileId));
@@ -234,12 +235,12 @@
 		selectFile(file);
 	}
 
-	function revealInOpenFile(fileId: string, offset: number, searchQuery: string) {
+	function revealInOpenFile(fileId: string, offset: number, search: FindOptions) {
 		const file = files.find((f) => f.id === fileId);
 		if (!file) return;
-		pendingSelection = { path: file.path, offset, searchQuery };
+		pendingSelection = { path: file.path, offset, search };
 		selectFile(file);
-		findInFilesOpen = false;
+		findDialog = null;
 	}
 
 	async function syncCursorToPreview(point: PagePoint) {
@@ -266,11 +267,11 @@
 		const view = $editorViewStore;
 		if (!view || !pendingSelection || pendingSelection.path !== activePath) return;
 		if (view.state.doc.toString() !== activeEntry?.text.toString()) return;
-		const { offset, searchQuery } = pendingSelection;
+		const { offset, search } = pendingSelection;
 		pendingSelection = null;
 		revealOffset(view, offset);
-		if (searchQuery) {
-			view.dispatch({ effects: setSearchQuery.of(new SearchQuery({ search: searchQuery, caseSensitive: false })) });
+		if (search) {
+			view.dispatch({ effects: setSearchQuery.of(new SearchQuery({ search: search.query, caseSensitive: search.matchCase, regexp: search.regex, wholeWord: search.wholeWord })) });
 			openSearchPanel(view);
 		}
 	});
@@ -519,11 +520,11 @@
 
 		function handleKeydown(event: KeyboardEvent) {
 			const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
-			if (event.key.toLowerCase() === 'f' && event.shiftKey && (isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey)) {
-				event.preventDefault();
-				event.stopPropagation();
-				findInFilesOpen = true;
-			}
+			const key = event.key.toLowerCase();
+			if ((key !== 'f' && key !== 'h') || !event.shiftKey || !(isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey)) return;
+			event.preventDefault();
+			event.stopPropagation();
+			findDialog = key === 'h' && canEdit ? 'replace' : 'find';
 		}
 		window.addEventListener('keydown', handleKeydown, { capture: true });
 
@@ -552,7 +553,8 @@
 		{getAllText}
 		onPublish={() => (showPublish = true)}
 		onFilesChanged={loadFiles}
-		onFindInFiles={() => (findInFilesOpen = true)}
+		onFindInFiles={() => (findDialog = 'find')}
+		onReplaceInFiles={canEdit ? () => (findDialog = 'replace') : undefined}
 	/>
 
 	<main class="flex-1 flex overflow-hidden relative" style="--editor-grow: {$splitRatioStore}; --preview-grow: {1 - $splitRatioStore}">
@@ -565,27 +567,23 @@
 		{:else}
 			<aside class="w-56 flex-shrink-0 hidden md:flex flex-col h-full overflow-hidden">
 				<div class="flex-1 min-h-0">
-					{#if findInFilesOpen}
-						<FindInFilesPanel openFiles={openFiles()} onReveal={revealInOpenFile} onClose={() => (findInFilesOpen = false)} />
-					{:else}
-						<FileTree
-							{files}
-							activeFileId={previewFile?.id ?? activeFileId}
-							{entrypoint}
-							readOnly={!canEdit}
-							presence={$filePresenceStore}
-							onSelect={selectFile}
-							onCreate={createFile}
-							onCreateFolder={createFolder}
-							onUpload={uploadFiles}
-							onRename={renameFile}
-							onDelete={deleteFile}
-							onRenameFolder={renameFolder}
-							onDeleteFolder={deleteFolder}
-							onSetEntry={setEntry}
-							onCollapse={() => fileTreeCollapsedStore.set(true)}
-						/>
-					{/if}
+					<FileTree
+						{files}
+						activeFileId={previewFile?.id ?? activeFileId}
+						{entrypoint}
+						readOnly={!canEdit}
+						presence={$filePresenceStore}
+						onSelect={selectFile}
+						onCreate={createFile}
+						onCreateFolder={createFolder}
+						onUpload={uploadFiles}
+						onRename={renameFile}
+						onDelete={deleteFile}
+						onRenameFolder={renameFolder}
+						onDeleteFolder={deleteFolder}
+						onSetEntry={setEntry}
+						onCollapse={() => fileTreeCollapsedStore.set(true)}
+					/>
 				</div>
 				{#if activeEntry && (activePath.endsWith('.typ') || activePath.endsWith('.tex') || activePath.endsWith('.md'))}
 					<OutlinePanel text={activeEntry.text} filePath={activePath} bind:collapsed={outlineCollapsed} />
@@ -654,6 +652,17 @@
 {#if ready && !readOnly}
 	<EditorContextMenu canComment={!readOnly} />
 	<SlashCommandPalette />
+{/if}
+
+{#if findDialog}
+	<FindReplaceDialog
+		mode={findDialog}
+		canReplace={canEdit}
+		suggesting={$suggestingModeStore}
+		files={openFiles()}
+		onReveal={revealInOpenFile}
+		onClose={() => (findDialog = null)}
+	/>
 {/if}
 
 {#if $paletteOpenStore}

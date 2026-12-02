@@ -6,7 +6,7 @@
 	import { userStore } from '#lib/ts/account/auth';
 	import { goto } from '$app/navigation';
 	import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
-	import { undo, redo } from '@codemirror/commands';
+	import { redoEdit, undoEdit } from '#lib/ts/editor/undo';
 	import { editorViewStore, commentsSidebarOpen } from '../../ts/store';
 	import { suggestingModeStore } from '#lib/ts/review/suggestions';
 	import { startCommentOnSelection } from '#lib/ts/review/comments';
@@ -55,7 +55,8 @@
 		getAllText,
 		onPublish,
 		onFilesChanged,
-		onFindInFiles
+		onFindInFiles,
+		onReplaceInFiles
 	}: {
 		projectName?: string;
 		projectId: string;
@@ -67,6 +68,7 @@
 		onPublish: () => void;
 		onFilesChanged: () => void;
 		onFindInFiles?: () => void;
+		onReplaceInFiles?: () => void;
 	} = $props();
 
 	let isViewer = $derived(role === 'viewer');
@@ -350,6 +352,8 @@
 			openPageSettings: directEditing && !isLatexFile ? () => (isPageSettingsOpen = true) : undefined,
 			openCitations: canEdit ? () => (showCitations = true) : undefined,
 			openInfo: () => (showInfoModal = true),
+			openFindInFiles: onFindInFiles,
+			openReplaceInFiles: onReplaceInFiles,
 			openGit: canEdit && $userStore ? () => (showGit = true) : undefined,
 			makeCopy: $userStore ? makeCopy : undefined,
 			rename: canEdit ? () => { renameName = projectName; showRenameModal = true; } : undefined,
@@ -393,8 +397,8 @@
 		handleSaveVersion();
 	}
 
-	function handleUndo() { activeMenu = null; if ($editorViewStore) undo($editorViewStore); }
-	function handleRedo() { activeMenu = null; if ($editorViewStore) redo($editorViewStore); }
+	function handleUndo() { activeMenu = null; if ($editorViewStore) undoEdit($editorViewStore); }
+	function handleRedo() { activeMenu = null; if ($editorViewStore) redoEdit($editorViewStore); }
 </script>
 
 <svelte:window onclick={handleWindowClick} onkeydown={handleShortcut} />
@@ -426,6 +430,9 @@
 								<button onclick={() => { activeMenu = null; goto('/drive'); }} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)]">Back to Drive</button>
 								{#if onFindInFiles}
 									<button onclick={() => { activeMenu = null; onFindInFiles?.(); }} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)] flex items-center justify-between gap-2"><span class="flex items-center gap-2"><Icon icon="mdi:file-search-outline" class="text-base" /> Find in Files</span><span class="text-xs opacity-60">{isMac ? 'Cmd+Shift+F' : 'Ctrl+Shift+F'}</span></button>
+								{/if}
+								{#if onReplaceInFiles}
+									<button onclick={() => { activeMenu = null; onReplaceInFiles?.(); }} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)] flex items-center justify-between gap-2"><span class="flex items-center gap-2"><Icon icon="mdi:find-replace" class="text-base" /> Replace in Files</span><span class="text-xs opacity-60">{isMac ? 'Cmd+Shift+H' : 'Ctrl+Shift+H'}</span></button>
 								{/if}
 								<button onclick={() => { activeMenu = null; showInfoModal = true; }} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)]">Project Info</button>
 								<button onclick={() => { activeMenu = null; downloadProject(projectId); }} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)]">Download Project (.zip)</button>

@@ -47,11 +47,19 @@ The **Outline** panel below the file tree lists headings in the active Typst, Ma
 
 Drag the panel's top edge to resize it, or use its chevron to collapse and expand it. The outline updates as the file changes.
 
-## Find in Files
+## Find and Replace in Files
 
-Choose **File > Find in Files**, or press **Cmd+Shift+F** on macOS or **Ctrl+Shift+F** on Windows/Linux, to search all open text files at once. The search panel replaces the file tree. Type at least two characters to show matches grouped by file, with their line numbers.
+Choose **File > Find in Files**, run **Find in Files** from the slash commands or the file switcher, or press **Cmd+Shift+F** on macOS or **Ctrl+Shift+F** on Windows/Linux to search every text file in the project. A floating window opens near the top of the editor. The editor stays visible without dimming or blur, and you can drag the window by its title bar.
 
-Click a result to open its file, jump to the match, and highlight the search term in the editor. Press Escape or use the close button to return to the file tree.
+Type at least two characters to search as you type. The buttons next to the search field turn on **Match case** (`Aa`), **Whole words** (`W`), and **Regex** (`.*`). With Regex on, a single character is enough, and an invalid pattern shows an error under the field instead of results. The title bar counts the matches and the files they are in; after 1000 matches the list stops and asks you to refine the search.
+
+Each result shows the matching line with the match highlighted, and the file name and line number on the right. The pane below the list previews a few lines around the selected match. Use the arrow keys to select a result and Enter to jump to it, or click a result to select it and double-click to jump. Jumping closes the window, opens the file, selects the match, and highlights the search in the editor. Press Escape, click outside the window, or use its close button to dismiss it. Results update while you or your collaborators edit.
+
+To replace text, switch to the **Replace** tab, choose **File > Replace in Files**, run **Replace in Files** from the slash commands, or press **Cmd+Shift+H** on macOS or **Ctrl+Shift+H** on Windows/Linux. Type the new text in **Replace with**. Each result then shows the old text struck through next to the new text, and the preview shows the line after the replacement. With Regex on, `$1`, `$&`, and the other `String.replace` patterns insert the matched groups; without Regex the text is inserted as typed.
+
+Every match has a checkbox. Clear it, or select the result in the list and press Space, to skip that match. **Replace** (or Enter in the **Replace with** field) replaces the selected match and moves to the next one; **Replace all** replaces every ticked match. Only the matches shown in the list are replaced: if a collaborator changed a match in the meantime, it is skipped and the window tells you how many were skipped. Press **Cmd+Z** or **Ctrl+Z** in a file to undo all replacements made in it at once.
+
+Replace is available to owners and editors. In Suggesting mode the Replace tab is disabled; switch to Editing to replace. Find works for everyone who can open the project.
 
 ## Switching files and running commands
 

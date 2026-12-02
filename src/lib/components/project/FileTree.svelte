@@ -168,15 +168,14 @@
 		dropFolder = folder;
 	}
 
-	function dragLeave(event: DragEvent) {
-		const next = event.relatedTarget as Node | null;
-		if (!next || !(event.currentTarget as Node).contains(next)) dropFolder = null;
-	}
-
-	// true for the target folder row and every row nested inside it
 	function inDropZone(path: string) {
 		if (!dropFolder) return false;
 		return path === dropFolder || path.startsWith(`${dropFolder}/`);
+	}
+
+	function dragLeave(event: DragEvent) {
+		const next = event.relatedTarget as Node | null;
+		if (!next || !(event.currentTarget as Node).contains(next)) dropFolder = null;
 	}
 
 	function drop(event: DragEvent, folder: string) {
