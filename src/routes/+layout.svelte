@@ -10,7 +10,7 @@
 	import { resolveEditorColors } from '#lib/ts/themes/colors';
 	import { customThemesStore, loadCustomThemes, findCustomTheme, isCustomThemeKey } from '#lib/ts/themes/custom';
 	import { applyCustomThemeStyles } from '#lib/ts/themes/styles';
-	import { brandingStore, loadBranding, logoUrl, applyAccentColor } from '#lib/ts/themes/branding';
+	import { brandingStore, loadBranding, logoUrl, applyAccentColor, statusBarCreditStore } from '#lib/ts/themes/branding';
 	import BrandingCredit from '#lib/components/BrandingCredit.svelte';
 	import { reportPageLoad } from '#lib/ts/site/page-load';
 	import { retainPreviewCacheFor } from '#lib/ts/preview/cache';
@@ -84,7 +84,7 @@
 	<div class="min-h-screen w-full flex flex-col bg-[var(--color-surface-muted)] text-[var(--color-ink)] font-sans transition-colors duration-200">
 		{@render children()}
 	</div>
-	{#if $brandingStore.customized}
+	{#if $brandingStore.customized && $statusBarCreditStore === 0}
 		<BrandingCredit />
 	{/if}
 {:else}
