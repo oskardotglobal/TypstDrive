@@ -2,6 +2,7 @@
 	import { onMount, onDestroy } from 'svelte';
 	import { EditorState, Compartment, type Extension } from '@codemirror/state';
 	import { EditorView, keymap } from '@codemirror/view';
+	import { tooltipsInWorkArea } from '#lib/ts/editor/tooltip-space';
 	import { defaultKeymap, indentWithTab } from '@codemirror/commands';
 	import { autocompletion, snippetCompletion, type CompletionContext } from '@codemirror/autocomplete';
 	import { typst_lezer, typstTags } from 'codemirror-lang-typst/lezer';
@@ -26,6 +27,7 @@
 	import type { DocumentLanguage } from '#lib/ts/editor/document-language';
 	import { editorFileKind, commentMarkerFor, dataFileLanguage } from '#lib/ts/editor/file-kind';
 	import { isSlashPaletteOpen, slashCommands } from '#lib/ts/editor/slash/slash-extension';
+	import { isSourceHidden } from '#lib/ts/preview/live/hidden-source';
 	import { latexPackageLoader } from '#lib/ts/editor/latex-packages';
 
 	const typstTagStyles: ExtraTagStyles = (colors) => [
@@ -162,11 +164,12 @@
 	];
 
 	function lspCompletions(context: CompletionContext) {
-		return isSlashPaletteOpen(context.state) ? null : serverCompletionSource(context);
+		if (isSlashPaletteOpen(context.state) || (context.view && isSourceHidden(context.view))) return null;
+		return serverCompletionSource(context);
 	}
 
 	function typstCompletions(context: CompletionContext) {
-		if (isSlashPaletteOpen(context.state) || (context.view && LSPPlugin.get(context.view))) return null;
+		if (isSlashPaletteOpen(context.state) || (context.view && (isSourceHidden(context.view) || LSPPlugin.get(context.view)))) return null;
 		let word = context.matchBefore(/[\w#]*/);
 		if (!word || (word.from == word.to && !context.explicit)) return null;
 
@@ -203,6 +206,7 @@
 			extensions: [
 				preferencesCompartment.of(editorPreferenceExtensions($editorSettingsStore)),
 				lintGutter(),
+				tooltipsInWorkArea,
 				...searchExtensions(),
 				editorKeybindExtension(commentMarker, isTypst, isLatex),
 				isTypst ? formatScopeFacet.of(formatScope) : [],
@@ -217,8 +221,8 @@
 				EditorView.theme({
 					'&': { height: '100%' },
 					'.cm-scroller': { overflow: 'auto' },
-					'.cm-tooltip': { maxWidth: '500px' },
-					'.cm-tooltip-hover': { maxHeight: '300px', overflow: 'auto' }
+					'.cm-tooltip:not(.cm-lsp-hover-host)': { maxWidth: '500px' },
+					'.cm-tooltip-hover:not(.cm-lsp-hover-host)': { maxHeight: '300px', overflow: 'auto' }
 				}),
 			],
 		});

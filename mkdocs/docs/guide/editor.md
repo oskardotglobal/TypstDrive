@@ -49,9 +49,22 @@ In a Typst file, the editor and preview follow each other. Click in the text and
 
 In **Preview only**, owners and editors of a Typst document or project can edit without the code editor. You can turn this off with **Type in the preview** in [your settings](settings.md#editor).
 
-1. Click a word on a page. A blinking cursor appears there.
-2. Type, delete or use the arrow keys as usual. Undo, formatting shortcuts and live collaboration work the same as in the editor. The page updates as you type.
-3. Text that comes from code, such as a loop, an imported file or a computed value, cannot be typed over. Clicking it opens a small source window at that spot instead, so you can change the code.
+1. Click anywhere on a page. A blinking cursor appears at the nearest text, or at the start of an empty document.
+2. Type, delete or use the arrow keys as usual. Undo, the toolbar, formatting shortcuts and live collaboration work the same as in the editor. The page updates as you type.
+3. Type `/` for the [command list](#slash-commands), which opens at the cursor. With text selected, `/` applies a command to the selection.
+4. Text that comes from code, such as a loop, an imported file or a computed value, cannot be typed over. Clicking it opens a small source window at that spot instead, so you can change the code.
+
+| To | Do this |
+|---|---|
+| Select text | Drag over it, or hold ++shift++ while clicking or using the arrow keys |
+| Select a word or a whole line of source text | Double-click or triple-click |
+| Start a new paragraph or list item | ++enter++ |
+| End a list | ++enter++ on an empty item |
+| Break the line inside a paragraph | ++shift+enter++ |
+
+Selecting text shows a small bar above it with formatting, **Comment** and more commands.
+
+Typst markup still works while you type, so `*bold*` becomes bold text. Find and replace opens in the source window.
 
 If an edit causes an error, the pages keep showing the last version that worked, the cursor turns red, and an error bar appears along the bottom of the preview. Click the error to open the source window at the error and fix it there. Press ++escape++ or the close button to close the source window.
 
@@ -82,7 +95,7 @@ Hover over any button to see what it does and its keyboard shortcut.
 
 ## Function documentation
 
-In a Typst file with the language server connected, hold the mouse over a function such as image or text to see its signature and documentation. A strip at the bottom of the tooltip names the reference section, such as **Typst reference · Model**, and its **Open docs** link opens the full documentation in a new tab. Longer documentation scrolls inside the tooltip while the strip stays visible. The tooltip uses a slightly contrasting shade of your editor theme, with a border and shadow to separate it from the code.
+In a Typst file with the language server connected, hold the mouse over a function such as image or text to see its signature and documentation. Typst code in it is colored like your editor theme. **Open documentation** at the bottom opens the full documentation in a new tab. Longer documentation scrolls inside the tooltip while that link stays visible. The tooltip uses a slightly contrasting shade of your editor theme, with a border and shadow to separate it from the code.
 
 Hover documentation uses the same language-server connection as autocomplete. In development, the Vite proxy forwards the language-server WebSocket connection to the backend.
 
@@ -126,7 +139,7 @@ Turn on spell checking in [your settings](settings.md#editor). It only checks yo
 
 ## Keyboard shortcuts
 
-Click **Shortcuts** in the footer to open a reference above the bar. Project and Editor sections list the shortcuts using your platform's labels: Cmd on macOS and Ctrl on Windows/Linux. Editor actions reflect your configured keybinds. Click outside the reference to close it.
+Click **Shortcuts** in the footer to open a reference above the bar. It lists the editor shortcuts, and in a project also the project ones, using your platform's labels: Cmd on macOS and Ctrl on Windows/Linux. Editor actions reflect your configured keybinds. Click outside the reference or press Escape to close it.
 
 These are the shortcuts out of the box. On a Mac, use ++cmd++ instead of ++ctrl++. You can change most of them in [your settings](settings.md#keybinds).
 

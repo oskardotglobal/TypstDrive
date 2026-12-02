@@ -22,6 +22,7 @@
 	import { setSearchQuery, SearchQuery, openSearchPanel } from '@codemirror/search';
 	import EditorContextMenu from '#lib/components/editor/EditorContextMenu.svelte';
 	import SlashCommandPalette from '#lib/components/editor/SlashCommandPalette.svelte';
+	import SelectionFormatBar from '#lib/components/editor/SelectionFormatBar.svelte';
 	import { slashSessionStore } from '#lib/ts/editor/slash/slash-session';
 	import CommentHighlights from '#lib/components/comments/CommentHighlights.svelte';
 	import CommentsPanel from '#lib/components/comments/CommentsPanel.svelte';
@@ -44,7 +45,9 @@
 	import { filePresenceStore } from '#lib/ts/collab/presence';
 	import { userStore } from '#lib/ts/account/auth';
 	import { LivePreview } from '#lib/ts/preview/live/live-preview.svelte';
-	import { CODE_TEXT_MESSAGE, PreviewTyping, caretFollower, hiddenSourceClass, sourcePopupClass } from '#lib/ts/preview/live/preview-typing.svelte';
+	import { CODE_TEXT_MESSAGE, PreviewTyping, caretFollower, type PageGesture } from '#lib/ts/preview/live/preview-typing.svelte';
+	import { hiddenSourceClass, sourcePopupClass } from '#lib/ts/preview/live/hidden-source';
+	import { previewTypingKeys } from '#lib/ts/preview/live/typing-keys';
 	import { LspSession } from '#lib/ts/editor/lsp/session.svelte';
 	import EditorTabs from '#lib/components/project/EditorTabs.svelte';
 	import { loadTabs, sameTabs, saveTabs, tabAfterClosing, tabsAfterOpening } from '#lib/ts/editor/tabs';
@@ -78,7 +81,7 @@
 
 	let readOnly = $derived(role === 'viewer');
 	let canEdit = $derived(role === 'owner' || role === 'editor');
-	const editorExtensions = [reviewExtensions(), cursorClickSync(syncPreviewToCursor), caretFollower(followCaret)];
+	const editorExtensions = [reviewExtensions(), cursorClickSync(syncPreviewToCursor), caretFollower(followCaret), previewTypingKeys((view, direction, extend) => typing.moveVertically(view, direction, extend))];
 	let jumpTo = $state<(PagePoint & { seq: number }) | null>(null);
 	let pendingSelection = $state<{ path: string; offset: number; search?: FindOptions } | null>(null);
 	let showPreview = $derived($previewVisibleStore || readOnly);
@@ -198,16 +201,18 @@
 		untrack(updateDrafts);
 	});
 
+	function connectTextFile(file: ProjectFile) {
+		if (getOpenFile(file.id)) return;
+		openFile(file.id, file.path).text.observe(updateDrafts);
+	}
+
 	async function loadFiles(): Promise<boolean> {
 		const res = await fetch(`/api/projects/${projectId}/files`);
 		if (!res.ok) return false;
 		files = await res.json();
 
 		for (const f of files) {
-			if (f.kind === 'text' && !isPlaceholder(f.path)) {
-				const entry = openFile(f.id, f.path);
-				entry.text.observe(updateDrafts);
-			}
+			if (f.kind === 'text' && !isPlaceholder(f.path)) connectTextFile(f);
 		}
 
 		if (!activeFileId) {
@@ -222,8 +227,7 @@
 
 	async function syncPreviewToCursor(offset: number) {
 		if (!$editorSettingsStore.previewSync || !live || typingInPreview || !activePath.endsWith('.typ')) return;
-		const [position] = await live.jump(activePath, offset);
-		if (position) jumpTo = { ...position, seq: (jumpTo?.seq ?? 0) + 1 };
+		await revealInPreview(activePath, offset);
 	}
 
 	function revealInFile(path: string, offset: number) {
@@ -233,19 +237,34 @@
 		selectFile(file);
 	}
 
+	async function revealInPreview(path: string, offset: number) {
+		if (!live) return;
+		const [position] = await live.jump(path, offset);
+		if (position) jumpTo = { ...position, seq: (jumpTo?.seq ?? 0) + 1 };
+	}
+
+	function jumpInActiveFile(offset: number) {
+		const view = $editorViewStore;
+		if (readOnly) revealInPreview(activePath, offset);
+		else if (view) revealOffset(view, offset);
+	}
+
 	function revealInOpenFile(fileId: string, offset: number, search: FindOptions) {
 		const file = files.find((f) => f.id === fileId);
 		if (!file) return;
-		pendingSelection = { path: file.path, offset, search };
+		if (readOnly) revealInPreview(file.path, offset);
+		else pendingSelection = { path: file.path, offset, search };
 		selectFile(file);
 		closePalette();
 	}
 
-	async function syncCursorToPreview(point: PagePoint) {
+	async function syncCursorToPreview(point: PagePoint, gesture?: PageGesture) {
 		if (!live || (!typingInPreview && !$editorSettingsStore.previewSync)) return;
-		const target = await live.click(point);
+		const target = await live.click(point, typingInPreview ? 'nearest' : undefined);
+		if (typingInPreview && !target) typing.focusEnd();
 		if (target?.kind === 'page') jumpTo = { ...target, seq: (jumpTo?.seq ?? 0) + 1 };
 		if (target?.kind !== 'source') return;
+		if (typingInPreview && gesture && typing.applyGesture(target, gesture)) return;
 		revealInFile(target.path, target.offset);
 		if (typingInPreview && !target.editable) typing.openPopup({ reason: 'code', message: CODE_TEXT_MESSAGE });
 	}
@@ -293,8 +312,7 @@
 		if (res.ok) {
 			const file = await res.json();
 			files = [...files, file].sort((a, b) => a.path.localeCompare(b.path));
-			const entry = openFile(file.id, file.path);
-			entry.text.observe(updateDrafts);
+			connectTextFile(file);
 			activeFileId = file.id;
 			previewFileId = '';
 		}
@@ -584,7 +602,7 @@
 					/>
 				</div>
 				{#if activeEntry && (activePath.endsWith('.typ') || activePath.endsWith('.tex') || activePath.endsWith('.md'))}
-					<OutlinePanel text={activeEntry.text} filePath={activePath} bind:collapsed={outlineCollapsed} />
+					<OutlinePanel text={activeEntry.text} filePath={activePath} onJump={jumpInActiveFile} bind:collapsed={outlineCollapsed} />
 				{/if}
 			</aside>
 		{/if}
@@ -626,6 +644,8 @@
 						{svgs}
 						{jumpTo}
 						caret={typingInPreview ? typing.caret : null}
+						selection={typingInPreview ? typing.selection : []}
+						onPageDrag={typingInPreview ? (start, end) => typing.selectBetween(start, end) : undefined}
 						caretWarning={errors.length > 0}
 						onPageClick={syncCursorToPreview}
 						onVisiblePages={(pages) => live?.setViewport(pages)}
@@ -644,12 +664,15 @@
 		{/if}
 	</main>
 
-	<DocFooter />
+	<DocFooter inProject />
 </div>
 
 {#if ready && !readOnly}
 	<EditorContextMenu canComment={!readOnly} />
 	<SlashCommandPalette />
+	{#if typingInPreview && !typing.popup}
+		<SelectionFormatBar selection={typing.selection} insertDialogs={canEdit} embedDocuments={false} canComment={!readOnly} />
+	{/if}
 {/if}
 
 {#if $paletteOpenStore}

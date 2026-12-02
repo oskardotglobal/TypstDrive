@@ -1,15 +1,20 @@
 use axum::extract::{Path, Query, State};
-use axum::response::{IntoResponse, Redirect, Response};
+use axum::http::{header, HeaderName};
+use axum::response::{AppendHeaders, IntoResponse, Redirect, Response};
+use axum::Extension;
 use axum_extra::extract::cookie::{CookieJar, PrivateCookieJar, SignedCookieJar};
 use serde::Deserialize;
 
 use super::http::encode_component;
 use super::state_cookie::{self, PendingSignIn};
 use super::{github, linking, oidc, ExternalProfile, ProviderConfig, ProviderKind};
-use crate::accounts::{auth_settings, client_info::ClientInfo, lookup, sign_in};
+use crate::accounts::{auth_settings, client_info::ClientInfo, lookup, sessions::ActiveSession, sign_in};
 use crate::AppState;
 
 const LOGIN_PAGE: &str = "/login";
+const ERROR_COOKIE: &str = "typserif_sso_error";
+const ERROR_COOKIE_SECONDS: u32 = 60;
+const MAX_ERROR_LENGTH: usize = 300;
 const ACCOUNT_PAGE: &str = "/settings?section=security";
 
 #[derive(Deserialize)]
@@ -26,9 +31,11 @@ pub struct CallbackQuery {
     pub error_description: Option<String>,
 }
 
-fn error_redirect(page: &str, message: &str) -> Redirect {
-    let separator = if page.contains('?') { '&' } else { '?' };
-    Redirect::to(&format!("{page}{separator}sso_error={}", encode_component(message)))
+fn error_redirect(page: &str, message: &str) -> (AppendHeaders<[(HeaderName, String); 1]>, Redirect) {
+    let shortened: String = message.chars().take(MAX_ERROR_LENGTH).collect();
+    let secure = if crate::site_url::uses_https() { "; Secure" } else { "" };
+    let cookie = format!("{ERROR_COOKIE}={}; Path=/; Max-Age={ERROR_COOKIE_SECONDS}; SameSite=Lax{secure}", encode_component(&shortened));
+    (AppendHeaders([(header::SET_COOKIE, cookie)]), Redirect::to(page))
 }
 
 pub async fn start(
@@ -91,6 +98,7 @@ pub async fn callback(
     Path(provider_id): Path<String>,
     Query(query): Query<CallbackQuery>,
     client: ClientInfo,
+    session: Option<Extension<ActiveSession>>,
     jar: PrivateCookieJar,
     session_jar: CookieJar,
 ) -> Response {
@@ -98,6 +106,10 @@ pub async fn callback(
     let Some(pending) = pending.filter(|pending| pending.provider_id == provider_id) else {
         return (jar, error_redirect(LOGIN_PAGE, "The sign-in request expired. Please try again.")).into_response();
     };
+    let signed_in_user_id = session.map(|Extension(active)| active.user_id);
+    if pending.linking_user_id.is_some() && pending.linking_user_id != signed_in_user_id {
+        return (jar, error_redirect(LOGIN_PAGE, "Sign in again before connecting another account")).into_response();
+    }
     let failure_page = if pending.linking_user_id.is_some() { ACCOUNT_PAGE } else { LOGIN_PAGE };
 
     if let Some(error) = query.error {

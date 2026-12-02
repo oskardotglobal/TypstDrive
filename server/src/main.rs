@@ -27,12 +27,14 @@ mod packages;
 mod realtime;
 mod remote_hosts;
 mod request_context;
+mod request_trace;
 mod routes;
 mod sealed_secrets;
 mod security_headers;
 mod server_errors;
 mod sharing;
 mod site_url;
+mod static_files;
 mod teams;
 mod templates;
 mod themes;
@@ -42,6 +44,8 @@ mod user_content;
 
 #[global_allocator]
 static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
+const DEFAULT_HOST: &str = "0.0.0.0";
 
 pub type RateLimiterMap = Arc<Mutex<HashMap<String, (u32, std::time::Instant)>>>;
 
@@ -79,7 +83,7 @@ async fn main() {
         .with(tracing_subscriber::fmt::layer())
         .init();
 
-    tracing::info!("Starting TypstDrive Server");
+    tracing::info!("Starting Typserif Server");
     let _ = rustls::crypto::ring::default_provider().install_default();
 
     let db = db::init_db().await;
@@ -143,13 +147,52 @@ async fn main() {
     let app = routes::build_router(state);
 
     let port = std::env::var("PORT").unwrap_or_else(|_| "3000".to_string());
-    let addr = format!("0.0.0.0:{}", port);
-    let listener = tokio::net::TcpListener::bind(&addr)
-        .await
-        .unwrap();
+    let (listener, addr) = bind_listener(&port).await;
     tracing::info!("Server listening on http://{}", addr);
     axum::serve(listener, app.into_make_service_with_connect_info::<std::net::SocketAddr>())
         .await
         .unwrap();
 }
 
+async fn bind_listener(port: &str) -> (tokio::net::TcpListener, String) {
+    let host = std::env::var("HOST").unwrap_or_default();
+    let host = if host.trim().is_empty() { DEFAULT_HOST } else { host.trim() };
+    let address = listen_address(host, port);
+    let listener = tokio::net::TcpListener::bind(&address)
+        .await
+        .unwrap_or_else(|error| panic!("Could not listen on {address}: {error}"));
+    (listener, address)
+}
+
+fn listen_address(host: &str, port: &str) -> String {
+    if host.parse::<std::net::SocketAddr>().is_ok() {
+        host.to_string()
+    } else if host.contains(':') && !host.starts_with('[') {
+        format!("[{}]:{}", host, port)
+    } else {
+        format!("{}:{}", host, port)
+    }
+}
+
+#[cfg(test)]
+mod listen_address_tests {
+    use super::listen_address;
+
+    #[test]
+    fn brackets_ipv6_hosts() {
+        assert_eq!(listen_address("::", "3000"), "[::]:3000");
+        assert_eq!(listen_address("[::1]", "3000"), "[::1]:3000");
+    }
+
+    #[test]
+    fn keeps_ipv4_and_names() {
+        assert_eq!(listen_address("0.0.0.0", "3000"), "0.0.0.0:3000");
+        assert_eq!(listen_address("localhost", "3000"), "localhost:3000");
+    }
+
+    #[test]
+    fn a_port_in_the_host_wins() {
+        assert_eq!(listen_address("0.0.0.0:8080", "3000"), "0.0.0.0:8080");
+        assert_eq!(listen_address("[::]:8080", "3000"), "[::]:8080");
+    }
+}

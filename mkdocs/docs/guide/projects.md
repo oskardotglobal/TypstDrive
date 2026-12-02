@@ -58,7 +58,7 @@ Use the arrow keys to choose a result and Enter to open a file, run a command or
 
 In the **Text** tab, type at least two characters to search as you type. The buttons next to the search field turn on **Match case** (`Aa`), **Whole words** (`W`) and **Regex** (`.*`). With Regex on, a single character is enough, `^` and `$` match at the start and end of every line, and an invalid pattern shows an error instead of results. The title bar counts the matches and the files they are in; after 1000 matches the list stops and asks you to refine the search. A slash is ordinary search text in this tab.
 
-Each result shows the matching line with the match highlighted, and the file name and line number on the right. The pane below the list previews a few lines around the selected match. Press Enter or double-click a result to close the window, open the file, select the match and highlight the search in the editor. Results update while you or your collaborators edit. Text matches in the **All** tab use a plain search that ignores case and the three buttons.
+Each result shows the matching line with the match highlighted, and the file name and line number on the right. The pane below the list previews a few lines around the selected match. Press Enter or double-click a result to close the window, open the file, select the match and highlight the search in the editor; viewers jump to the match in the preview instead. Results update while you or your collaborators edit. Text matches in the **All** tab use a plain search that ignores case and the three buttons.
 
 ### Replacing text
 
