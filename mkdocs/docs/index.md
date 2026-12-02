@@ -1,18 +1,21 @@
-# Welcome to TypstDrive
+# Welcome to Typserif
 
-TypstDrive is a place to write, organize and share [Typst](https://typst.app/) documents from your web browser. Think of it as a shared drive and a document editor in one: you write on the left, see the finished pages on the right, and invite other people to work on the same document with you at the same time.
+Typserif is a place to write, organize and share [Typst](https://typst.app/) documents from your web browser. Think of it as a shared drive and a document editor in one: you write on the left, see the finished pages on the right, and invite other people to work on the same document with you at the same time.
 
-You run TypstDrive on your own server, so your documents stay with you.
+You run Typserif on your own server, so your documents stay with you.
 
-![The TypstDrive editor with a live preview](assets/previews/editor.png)
+![The Typserif editor with a live preview](assets/previews/editor.png)
+
+!!! warning "TypstDrive is getting a new name"
+    Everything will be renamed from TypstDrive to Typserif in a couple of days. If you have any recommendations, post them in [issue #43](https://github.com/SirBlobby/TypstDrive/issues/43) or on the [Discord](https://discord.gg/gRsKdTYj7A).
 
 !!! info "Not an official Typst product"
-    TypstDrive is a community project. It is not affiliated with, endorsed by, or supported by the official Typst project. It uses the open-source Typst compiler to turn your writing into finished documents. See [About and disclaimer](about.md).
+    Typserif is a community project. It is not affiliated with, endorsed by, or supported by the official Typst project. It uses the open-source Typst compiler to turn your writing into finished documents. See [About and disclaimer](about.md).
 
 ## What you can do
 
 **Write**
-:   A comfortable editor with syntax colors, suggestions as you type, a formatting toolbar, find and replace, spell checking, a `/` command list and shortcuts you can change. The preview updates as you type, and you can show the editor, the preview or both.
+:   A comfortable editor with syntax colors, suggestions as you type, a formatting toolbar, find and replace, spell checking, a `/` command list and shortcuts you can change. The preview updates as you type, and you can show the editor, the preview or both. With only the preview open, click a word on a page and type right there.
 
 **LaTeX too**
 :   Write [LaTeX documents and projects](guide/latex.md) with their own editor and toolbar, compiled by a real TeX engine that fetches the packages you use.
@@ -27,10 +30,10 @@ You run TypstDrive on your own server, so your documents stay with you.
 :   Share with people by email as editors, suggesters or viewers, or send a link that anyone can open, with an optional password and expiry date.
 
 **Start quickly**
-:   Begin a paper, thesis, CV or slides from any [Typst Universe template](guide/templates.md), with search, filters, previews and authors filled in from ORCID.
+:   Begin a paper, thesis, CV or slides from any [template](guide/templates.md) on your server or Typst Universe, with search, filters, previews and authors filled in from ORCID.
 
 **Go bigger**
-:   Projects hold many files for books, theses and templates. Turn a project into a package that everyone on your server can use.
+:   Projects hold many files for books, theses and templates. Turn a project into a [package or template](guide/packages.md) that everyone on your server can use.
 
 **Git sync**
 :   Import a project from GitHub, GitLab or any Git server, pull changes and push your own as commits. Only the document files are copied, so large repositories are fine. See [Git sync](guide/git.md).
@@ -42,16 +45,16 @@ You run TypstDrive on your own server, so your documents stay with you.
 :   Export to PDF, PNG, SVG, HTML, Markdown, Word or LaTeX, from the editor or straight from your drive, or present your slides full screen and draw on them while you talk.
 
 **Teams**
-:   Team spaces are shared drives that belong to a group instead of one person.
+:   Team spaces are shared drives that belong to a group instead of one person, with their own icon and color.
 
 **Take it offline**
-:   The [Typst Desktop](guide/desktop.md) app keeps your TypstDrive documents in sync on your computer.
+:   The [Typst Desktop](guide/desktop.md) app keeps your Typserif documents in sync on your computer.
 
 ## Where to go next
 
 <div class="grid cards" markdown>
 
-- **New to TypstDrive?**
+- **New to Typserif?**
 
     ---
 
@@ -73,7 +76,7 @@ You run TypstDrive on your own server, so your documents stay with you.
 
     ---
 
-    [Self-Hosting](self-hosting/index.md) walks you through installing TypstDrive with Docker, adding HTTPS and keeping it backed up.
+    [Self-Hosting](self-hosting/index.md) walks you through installing Typserif with Docker, adding HTTPS and keeping it backed up.
 
 - **Look after a server**
 

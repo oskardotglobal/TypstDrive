@@ -17,14 +17,14 @@ Viewers and suggesters truly cannot change the document or project. The server i
 
 ## Sharing with people
 
-Type the email address of someone's TypstDrive account, choose a role, and add them. They find the item under **Shared** in their drive, and get an email with a link to it when the server has [email](../self-hosting/email.md) set up. Change or remove their role from the same dialog at any time.
+Type the email address of someone's Typserif account, choose a role, and add them. They find the item under **Shared** in their drive, and get an email with a link to it when the server has [email](../self-hosting/email.md) set up. Change or remove their role from the same dialog at any time.
 
 ## Share links
 
 Under **General access**, choose **Viewer**, **Suggester** or **Editor** to let anyone with the link open the document or project. Copy the link and send it.
 
 - **Password**: visitors type it once before the item opens.
-- **Expires**: after this date and time the link stops working.
+- **Expires**: after this date and time the link stops working. Pages already open through it are disconnected within about a minute.
 - Choose **Off** to stop the link working.
 
 Choose **Save link settings** to apply changes. Visitors need to sign in to comment or suggest.

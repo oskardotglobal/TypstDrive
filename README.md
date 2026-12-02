@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="mkdocs/docs/assets/logo.svg" width="96" alt="TypstDrive logo" />
+  <img src="mkdocs/docs/assets/logo.svg" width="96" alt="Typserif logo" />
 </p>
 
-# TypstDrive
+# Typserif
 
-[![Version](https://img.shields.io/badge/version-2.3.2-blue.svg)](https://github.com/SirBlobby/TypstDrive/releases)
+[![Version](https://img.shields.io/badge/version-2.3.3-blue.svg)](https://github.com/SirBlobby/TypstDrive/releases)
 [![Typst](https://img.shields.io/badge/Typst-0.15.1-239dad?logo=typst&logoColor=white)](https://typst.app/)
 [![Rust](https://img.shields.io/badge/Rust-1.92+-orange?logo=rust&logoColor=white)](https://www.rust-lang.org/)
 [![SvelteKit](https://img.shields.io/badge/SvelteKit-5-ff3e00?logo=svelte&logoColor=white)](https://svelte.dev/docs/kit)
@@ -15,12 +15,15 @@
 [![License](https://img.shields.io/badge/license-Apache_2.0-green.svg)](LICENSE)
 [![Discord](https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white)](https://discord.gg/gRsKdTYj7A)
 
-TypstDrive is a self-hosted place to write, organize and share [Typst](https://typst.app/) documents in your browser. Write on one side, see the finished pages on the other, and work on the same document with other people at the same time.
+Typserif is a self-hosted place to write, organize and share [Typst](https://typst.app/) documents in your browser. Write on one side, see the finished pages on the other, and work on the same document with other people at the same time.
+
+> [!WARNING]
+> Everything will be renamed from TypstDrive to Typserif in a couple of days. If you have any recommendations, post them in [issue #43](https://github.com/SirBlobby/TypstDrive/issues/43) or on the [Discord](https://discord.gg/gRsKdTYj7A).
 
 > [!NOTE]
-> TypstDrive is a community project. It is not affiliated with, endorsed by, or supported by the official Typst project. It uses the open-source Typst compiler, and links to Typst documentation and Typst Universe open the official Typst website. Please report problems on the [TypstDrive issue tracker](https://github.com/SirBlobby/TypstDrive/issues).
+> Typserif is a community project. It is not affiliated with, endorsed by, or supported by the official Typst project. It uses the open-source Typst compiler, and links to Typst documentation and Typst Universe open the official Typst website. Please report problems on the [Typserif issue tracker](https://github.com/SirBlobby/TypstDrive/issues).
 
-Questions and ideas are welcome on the [TypstDrive Discord](https://discord.gg/gRsKdTYj7A).
+Questions and ideas are welcome on the [Typserif Discord](https://discord.gg/gRsKdTYj7A).
 
 Full documentation, including a user guide, self-hosting, administration and the API reference, is at **[sirblobby.github.io/TypstDrive](https://sirblobby.github.io/TypstDrive/)**.
 
@@ -28,7 +31,9 @@ Full documentation, including a user guide, self-hosting, administration and the
 
 ### Writing
 
-- **Live Preview**: Pages update as you type, with zoom, a resizable split, and a view menu to show the editor and preview, the editor only, or the preview only. Click the preview to jump to its source, or click the text to scroll the preview there, and choose how quickly the preview updates.
+- **Live Preview**: Pages update as you type, with zoom, a resizable split, and a view menu to show the editor and preview, the editor only, or the preview only. Click the preview to jump to its source, or click the text to scroll the preview there.
+- **Typing in the Preview**: In preview-only mode, click a word on a page and type there. Text that comes from code opens in a small source window.
+- **Error Bar**: See what went wrong and on which line, with the code and hints from Typst, and click to go to the mistake.
 - **Editor**: Syntax highlighting for Typst, LaTeX, BibTeX, YAML and TOML, autocompletion, inline errors, auto-closing brackets, a Format document shortcut for Typst and smart features from the tinymist language server.
 - **Formatting Toolbar**: Headings, bold, italic, code, quotes, math, lists, a font picker and page settings.
 - **LaTeX Documents**: Write LaTeX documents and projects with a LaTeX editor and toolbar, compiled on the server by [Tectonic](https://tectonic-typesetting.github.io/), which downloads the packages a document uses. Compiles run in a locked-down sandbox, packages a command needs are added to the preamble for you, and administrators can turn LaTeX off.
@@ -37,7 +42,7 @@ Full documentation, including a user guide, self-hosting, administration and the
 - **Learn Typst and LaTeX**: Step-by-step guides for both languages in the documentation, with the rendered result under every example.
 - **Find and Replace**, line comments and a spell checker that skips code and math.
 - **Customizable Keybinds**: Change the editor shortcuts and spot conflicts at a glance.
-- **Editor Settings**: Font, font size, line numbers, a minimap, word wrap, indent size, auto-closing brackets, editor tabs (on or off, reopened on return, with a limit) and preview sync.
+- **Editor Settings**: Font, font size, line numbers, a minimap, word wrap, indent size, auto-closing brackets, editor tabs (on or off, reopened on return, with a limit), preview sync, typing in the preview and the error bar.
 
 ### Working Together
 
@@ -49,17 +54,17 @@ Full documentation, including a user guide, self-hosting, administration and the
 ### Organizing and Sharing
 
 - **Drive**: Folders with custom colors, sorting, grid and list views, stars, file previews, duplicating documents and projects, selecting several items to move, star or delete them together, and a trash that keeps deleted items for 30 days.
-- **Search**: A search bar with `type:`, `is:`, `before:` and `after:` filters, and `doc:` to search the text inside documents.
-- **Projects**: Multi-file workspaces for books, theses and templates, with editor tabs, live Markdown previews, image and PDF previews in the file list, downloadable as a ZIP.
+- **Search**: A search bar with filters for type, extension, state, role, date and size, and `doc:` to search the text inside documents.
+- **Projects**: Multi-file workspaces for books, theses and templates, with editor tabs, live Markdown previews, image and PDF previews in the file list, drag and drop in the file tree, and import from and download as a ZIP.
 - **Git Sync**: Link a project to a folder in a GitHub, GitLab, Gitea, Forgejo or Codeberg repository, pull changes and push your own as commits, with GitHub and GitLab tokens saved once in your settings and stored encrypted. Only the document files are copied, so large repositories are fine.
-- **Templates**: Start a document or project from any Typst Universe template, with search, type filters and previews, and fill in author names and affiliations from ORCID. Only the templates people use are downloaded.
-- **Packages**: Publish a project as a package everyone on your server can import, with private packages for people and teams.
+- **Templates**: Start a document or project from a template published on your server or any Typst Universe template, with search, type filters and previews, and fill in author names and affiliations from ORCID. Only the templates people use are downloaded.
+- **Packages**: Publish a project as a package or template everyone on your server can use, imported as `@username/name:version`, with private packages for people and teams.
 - **Fonts and Images**: Upload once and use everywhere, with an emoji font built in.
 - **Citations**: Paste a DOI, arXiv, PubMed, PMC or Semantic Scholar ID to get a BibTeX or Hayagriva entry, and sync Zotero libraries and collections into bibliography files.
 - **Sharing**: Share documents, projects and folders as editor, suggester or viewer, and hand over ownership.
 - **Share Links**: Let anyone with the link view, suggest or edit, with an optional password and expiry date.
 - **Public Links**: A named URL such as `/pdf/my-cv` that always serves the latest compiled PDF, plus `/slides/my-talk` to present slides from any computer and a password-protected speaker view with notes.
-- **Team Spaces**: Shared drives owned by a team, with owner, admin, member and viewer roles.
+- **Team Spaces**: Shared drives owned by a team, with owner, admin, member and viewer roles, their own icon, color and description, and packages published under the team's name.
 - **Import**: Turn Word, LaTeX, Markdown and HTML files into Typst documents.
 
 ### Finishing
@@ -72,12 +77,12 @@ Full documentation, including a user guide, self-hosting, administration and the
 ### Accounts and Administration
 
 - **Sign-In Options**: Passwords, one-time email codes, Google, GitHub and any OpenID Connect provider such as Keycloak, Authentik or Authelia.
-- **Email**: Branded emails for sign-in codes, password resets, team invitations, sharing and ownership offers.
+- **Email**: Branded emails in a theme you choose, with a preview, for sign-in codes, password resets, team invitations, sharing and ownership offers.
 - **Account Security**: Email verification, password reset, active sessions, connected accounts and sign-in lockout.
 - **Themes**: Cerberus, Catppuccin, Arch Linux and Sandstone themes in light and dark mode, site themes added by admins, and personal themes made with color pickers or uploaded as YAML, plus text size and high contrast options.
 - **Branding**: Your own site name, logo, accent color, tagline and sign-in message.
-- **Admin Tools**: Users, registration rules, sign-in methods, email testing, team limits, storage quotas, document and project version history, editor suggestion limits, package rules, public link rules, citation services, LaTeX support, Git sync, site themes, trash retention, API limits and an audit log.
-- **Performance Page**: Uptime, CPU, memory, disk and live-editing activity, with charts of page load, server response, Typst compile and LaTeX compile times.
+- **Admin Tools**: Users, registration rules, sign-in methods, email testing, team limits, storage quotas, document and project version history, editor suggestion limits, live preview limits, ZIP import limits, email themes, package rules, public link rules, citation services, LaTeX support, Git sync, site themes, trash retention, API limits and an audit log.
+- **Performance Page**: Uptime, CPU, memory, disk and live-editing activity, with charts of page load, server response, Typst compile, LaTeX compile and live preview times.
 - **Flexible Hosting**: SQLite, PostgreSQL or MySQL/MariaDB with automatic upgrades, plus Redis or Valkey and S3-compatible storage for larger installs.
 
 
@@ -86,7 +91,7 @@ Full documentation, including a user guide, self-hosting, administration and the
 
 ## Self-Hosting
 
-TypstDrive runs as a single Docker container.
+Typserif runs as a single Docker container.
 
 1. Generate a secret that keeps people signed in across restarts:
 
@@ -124,7 +129,7 @@ Keep passwords and keys, such as email or sign-in provider secrets, in a `.env` 
 
 Everything is stored in `./data`, so that is the folder to back up. To update, run `docker compose pull` and `docker compose up -d`; the database is upgraded automatically.
 
-Before opening TypstDrive to the internet, put it behind a reverse proxy with HTTPS and set `PUBLIC_URL` to your domain. The documentation covers each step:
+Before opening Typserif to the internet, put it behind a reverse proxy with HTTPS and set `PUBLIC_URL` to your domain. The documentation covers each step:
 
 - [Install with Docker](https://sirblobby.github.io/TypstDrive/self-hosting/install/)
 - [HTTPS and reverse proxies](https://sirblobby.github.io/TypstDrive/self-hosting/reverse-proxy/)
@@ -145,19 +150,19 @@ Before opening TypstDrive to the internet, put it behind a reverse proxy with HT
 
 ## Contributors
 
-Thanks to everyone who has contributed code to TypstDrive:
+Thanks to everyone who has contributed to Typserif:
 
-| [<img src="https://github.com/SirBlobby.png?size=128" width="64" alt="SirBlobby"><br>SirBlobby](https://github.com/SirBlobby) | [<img src="https://github.com/nikhilweee.png?size=128" width="64" alt="Nikhil Verma"><br>Nikhil Verma](https://github.com/nikhilweee) | [<img src="https://github.com/douxev.png?size=128" width="64" alt="douxev"><br>douxev](https://github.com/douxev) |
-|:-:|:-:|:-:|
+| [<img src="https://github.com/SirBlobby.png?size=128" width="64" alt="SirBlobby"><br>SirBlobby](https://github.com/SirBlobby) | [<img src="https://github.com/nikhilweee.png?size=128" width="64" alt="Nikhil Verma"><br>Nikhil Verma](https://github.com/nikhilweee) | [<img src="https://github.com/douxev.png?size=128" width="64" alt="douxev"><br>douxev](https://github.com/douxev) | [<img src="https://github.com/oskardotglobal.png?size=128" width="64" alt="oskardotglobal"><br>oskardotglobal](https://github.com/oskardotglobal) | [<img src="https://github.com/h4ckua11.png?size=128" width="64" alt="h4ckua11"><br>h4ckua11](https://github.com/h4ckua11) |
+|:-:|:-:|:-:|:-:|:-:|
 
 See the [Contributing guide](https://sirblobby.github.io/TypstDrive/development/) to get involved.
 
 ## Acknowledgements
 
-TypstDrive is built on the work of many open-source projects and services:
+Typserif is built on the work of many open-source projects and services:
 
 - [Typst](https://typst.app/) and its open-source [compiler](https://github.com/typst/typst), which turns documents into PDF, PNG, SVG and HTML (Apache License 2.0). Thanks to the Typst team and contributors for making it possible to build tools like this.
-- The authors of the packages and templates on [Typst Universe](https://typst.app/universe), which TypstDrive downloads and offers as templates.
+- The authors of the packages and templates on [Typst Universe](https://typst.app/universe), which Typserif downloads and offers as templates.
 - [tinymist](https://github.com/Myriad-Dreamin/tinymist) for language server features such as completions and hover help.
 - [Tectonic](https://tectonic-typesetting.github.io/) for compiling LaTeX documents.
 - [Hayagriva](https://github.com/typst/hayagriva), Typst's bibliography format, used for `.yml` reference files.
@@ -171,17 +176,17 @@ TypstDrive is built on the work of many open-source projects and services:
 - The services behind the citation tools: [doi.org](https://www.doi.org/), [Crossref](https://www.crossref.org/), [DataCite](https://datacite.org/), [arXiv](https://arxiv.org/), the [National Library of Medicine](https://www.ncbi.nlm.nih.gov/) for PubMed and PMC, [Semantic Scholar](https://www.semanticscholar.org/), [ORCID](https://orcid.org/) and [Zotero](https://www.zotero.org/).
 - [Git](https://git-scm.com/), and the GitHub and GitLab APIs used by Git sync.
 
-Each project keeps its own license. TypstDrive is not affiliated with any of them.
+Each project keeps its own license. Typserif is not affiliated with any of them.
 
 ## License
 
-TypstDrive is released under the [Apache License 2.0](LICENSE).
+Typserif is released under the [Apache License 2.0](LICENSE).
 
-TypstDrive uses the [Typst](https://github.com/typst/typst) compiler, which is also released under the Apache License 2.0.
+Typserif uses the [Typst](https://github.com/typst/typst) compiler, which is also released under the Apache License 2.0.
 
 ## Disclaimer
 
-TypstDrive is a community application and is not affiliated with, endorsed by, or supported by the official Typst project. "Typst" is used only to describe the document language TypstDrive works with. Links to Typst documentation and Typst Universe open the official Typst website.
+Typserif is a community application and is not affiliated with, endorsed by, or supported by the official Typst project. "Typst" is used only to describe the document language Typserif works with. Links to Typst documentation and Typst Universe open the official Typst website.
 
 ## Previews
 

@@ -1,13 +1,13 @@
 # Bigger installs
 
-One TypstDrive container is plenty for most schools, teams and companies. This page is for when you want to:
+One Typserif container is plenty for most schools, teams and companies. This page is for when you want to:
 
-- run several copies of TypstDrive behind a load balancer, or
+- run several copies of Typserif behind a load balancer, or
 - keep uploaded files outside the database.
 
 ## Several copies
 
-Each copy of TypstDrive keeps the documents people have open in memory. When two people edit the same document through different copies, the copies need a way to talk to each other. That is what Redis (or its open-source twin, Valkey) is for.
+Each copy of Typserif keeps the documents people have open in memory. When two people edit the same document through different copies, the copies need a way to talk to each other. That is what Redis (or its open-source twin, Valkey) is for.
 
 Point every copy at the same server:
 
@@ -39,13 +39,15 @@ Leave out `S3_ENDPOINT` for Amazon S3. [RustFS](https://rustfs.com/) is a good s
 
 - New uploads go straight to the bucket.
 - Files already in the database move to the bucket in the background.
-- Files nobody uses any more are cleaned up once an hour.
+- Deleting a file for good, or replacing it, removes the old object from the bucket a few seconds later, unless a copy of the file still uses it. Files in the trash stay in the bucket until the trash is emptied. Anything missed is removed by an hourly check once it is over an hour old.
+- If your bucket keeps old versions of objects, the provider may keep deleted files as hidden versions. Set a lifecycle rule on the bucket to remove them.
+- The access key needs permission to list and delete objects. If it does not have it, the server log says so.
 - Recently used files are cached in memory, up to `OBJECT_CACHE_MB` megabytes.
 
 !!! warning
     Once files have moved to the bucket, keep `S3_BUCKET` set. Removing it makes those files unreadable until you set it again.
 
-### Running RustFS next to TypstDrive
+### Running RustFS next to Typserif
 
 ```yaml
 services:
@@ -76,13 +78,13 @@ RUSTFS_SECRET_KEY=your-secret-key
 
 1. Start it with `docker compose up -d rustfs`.
 2. Open the console at `http://localhost:9001`, sign in with the keys and create a bucket named `typstdrive`.
-3. Add the `S3_` settings above to TypstDrive and restart it.
+3. Add the `S3_` settings above to Typserif and restart it.
 
 RustFS runs as user `10001`. If you use a folder instead of a named volume, run `chown -R 10001:10001` on it first.
 
 ## A full example
 
-Two copies of TypstDrive sharing PostgreSQL, Valkey and RustFS:
+Two copies of Typserif sharing PostgreSQL, Valkey and RustFS:
 
 ```yaml
 services:

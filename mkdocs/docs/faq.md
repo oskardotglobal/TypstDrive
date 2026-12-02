@@ -1,6 +1,6 @@
 # Questions and answers
 
-## Using TypstDrive
+## Using Typserif
 
 ??? question "Do I need to know Typst?"
     No. The toolbar has buttons for headings, bold, lists, math, tables and images, and the preview shows the result straight away. [A short Typst primer](start/typst-primer.md) covers the basics in a few minutes, and the [Learn](learn/index.md) guides teach Typst and LaTeX step by step.
@@ -15,7 +15,13 @@
     Type `doc:` followed by the phrase in the search bar and press ++enter++. See [Searching](guide/drive.md#searching).
 
 ??? question "Can I use templates from Typst Universe?"
-    Yes. Choose **New → From template** in your drive to browse them and start a new document or project from one. See [Templates](guide/templates.md). You can also import them as usual, for example `#import "@preview/charged-ieee:0.1.4": ieee`, and publish your own templates as [packages](guide/packages.md) for your server.
+    Yes. Choose **New → From template** in your drive to browse them and start a new document or project from one. See [Templates](guide/templates.md). You can also import them as usual, for example `#import "@preview/charged-ieee:0.1.4": ieee`, and publish your own templates for your server.
+
+??? question "How do I publish my own template?"
+    Add a `[template]` section to a project's `typst.toml` and choose **File → Publish as Package**. See [Publishing a template](guide/packages.md#publishing-a-template).
+
+??? question "Why does my package import start with a username?"
+    Every person and team has their own name space, so two people can use the same package name. Imports that start with `@typstdrive` still work for packages published before this. See [Packages](guide/packages.md#your-name-space).
 
 ??? question "My font is not working."
     Use the family name shown in the editor's font picker, not the file name. Upload every style you use, such as bold and italic. See [Fonts and images](guide/fonts-and-images.md).
@@ -55,16 +61,19 @@
 ??? question "Emails never arrive."
     Use **Send test** in **Site Settings → Security → Email** to see what goes wrong. Check your spam folder, and for Gmail make sure you use an app password.
 
+??? question "Deleted files are still in my S3 bucket."
+    Files in the trash stay until they are deleted for good, and a copy of the file may still use the object. Otherwise check the server log for `Could not delete` or `Could not list`: the access key needs permission for both. Buckets that keep old versions need a lifecycle rule. See [Object storage](self-hosting/scaling.md#object-storage).
+
 ??? question "How do I back up?"
     Copy the data folder, or dump your database. See [Updates and backups](self-hosting/updates-and-backups.md).
 
 ## About the project
 
-??? question "Is TypstDrive made by the Typst team?"
-    No. TypstDrive is a community project and is not affiliated with, endorsed by, or supported by the official Typst project. Please report problems on the [TypstDrive issue tracker](https://github.com/SirBlobby/TypstDrive/issues). See [About and disclaimer](about.md).
+??? question "Is Typserif made by the Typst team?"
+    No. Typserif is a community project and is not affiliated with, endorsed by, or supported by the official Typst project. Please report problems on the [Typserif issue tracker](https://github.com/SirBlobby/TypstDrive/issues). See [About and disclaimer](about.md).
 
 ??? question "Where can I ask questions or talk to other users?"
-    Join the [TypstDrive Discord](https://discord.gg/gRsKdTYj7A). Report bugs on the [TypstDrive issue tracker](https://github.com/SirBlobby/TypstDrive/issues).
+    Join the [Typserif Discord](https://discord.gg/gRsKdTYj7A). Report bugs on the [Typserif issue tracker](https://github.com/SirBlobby/TypstDrive/issues).
 
 ??? question "Is it free?"
-    Yes. TypstDrive is open source under the Apache License 2.0.
+    Yes. Typserif is open source under the Apache License 2.0.
