@@ -4,7 +4,7 @@
 
 # Typserif
 
-[![Version](https://img.shields.io/badge/version-2.3.3-blue.svg)](https://github.com/SirBlobby/TypstDrive/releases)
+[![Version](https://img.shields.io/badge/version-2.4.0-blue.svg)](https://github.com/SirBlobby/TypstDrive/releases)
 [![Typst](https://img.shields.io/badge/Typst-0.15.1-239dad?logo=typst&logoColor=white)](https://typst.app/)
 [![Rust](https://img.shields.io/badge/Rust-1.92+-orange?logo=rust&logoColor=white)](https://www.rust-lang.org/)
 [![SvelteKit](https://img.shields.io/badge/SvelteKit-5-ff3e00?logo=svelte&logoColor=white)](https://svelte.dev/docs/kit)
@@ -32,7 +32,7 @@ Full documentation, including a user guide, self-hosting, administration and the
 ### Writing
 
 - **Live Preview**: Pages update as you type, with zoom, a resizable split, and a view menu to show the editor and preview, the editor only, or the preview only. Click the preview to jump to its source, or click the text to scroll the preview there.
-- **Typing in the Preview**: In preview-only mode, click a word on a page and type there. Text that comes from code opens in a small source window.
+- **Typing in the Preview**: In preview-only mode, write on the pages themselves: select text, use the `/` command list and a formatting bar, edit tables and images, and see comments and other people's cursors. Text that comes from code opens in a small source window.
 - **Error Bar**: See what went wrong and on which line, with the code and hints from Typst, and click to go to the mistake.
 - **Editor**: Syntax highlighting for Typst, LaTeX, BibTeX, YAML and TOML, autocompletion, inline errors, auto-closing brackets, a Format document shortcut for Typst and smart features from the tinymist language server.
 - **Formatting Toolbar**: Headings, bold, italic, code, quotes, math, lists, a font picker and page settings.
@@ -219,11 +219,11 @@ Typserif is a community application and is not affiliated with, endorsed by, or 
 
 ## Donate
 
-<div align="center">
-
 If you like this project, consider donating to me. It will help me to maintain this project and make more projects like this.
 
 As a broke college student, every donation goes straight to the important things: textbooks, energy drinks, and upgrading my diet from instant ramen to slightly more expensive instant ramen.
+
+<div align="center">
 
 <a href="https://ko-fi.com/sirblob"><img src="https://img.shields.io/badge/Donate_on_Ko--fi-FF5E5B?style=for-the-badge&logo=kofi&logoColor=white" height="40" alt="Donate on Ko-fi" /></a>
 
