@@ -24,13 +24,16 @@
     Every person and team has their own namespace, so two people can use the same package name. Imports that start with `@typstdrive` still work for packages published before this. See [Packages](guide/packages.md#your-namespace).
 
 ??? question "My font is not working."
-    Use the family name shown in the editor's font picker, not the file name. Upload every style you use, such as bold and italic. See [Fonts and images](guide/fonts-and-images.md).
+    Use the family name shown in the editor's font picker or in **Settings → Fonts**, not the file name. Add every style you use, such as bold and italic, or add the family from Google Fonts to get all of them. See [Fonts and images](guide/fonts-and-images.md).
 
 ??? question "I shared a document, but the other person sees missing images."
     The images are probably not shared with them yet. Open the paperclip button in the editor and choose **Share these files**. See [Document files](guide/sharing.md#document-files).
 
 ??? question "Can I work offline?"
     Yes, with the [Typserif Desktop](guide/desktop.md) app for Linux, Windows and macOS. It keeps documents on your computer and syncs them when you are back online.
+
+??? question "What happens if my connection drops while I write in the browser?"
+    Keep writing. The footer shows **Not saved, reconnecting...** until the connection is back, then sends your changes and shows **Document synced** again. If you try to close or leave the page before that, the browser asks you first. If the page is closed anyway, the browser keeps the changes that were not sent, and sends them the next time you open the document or project on this computer, as long as that is within 30 days. If your session ended in the meantime, the footer asks you to sign in again.
 
 ??? question "Can I keep my documents in Git?"
     Yes. Import a repository with **New → From Git**, or link an existing project with **File → Git Sync**. You can pull changes and push your own as commits. See [Git sync](guide/git.md).
@@ -70,10 +73,10 @@
 ## About the project
 
 ??? question "Is Typserif made by the Typst team?"
-    No. Typserif is a community project and is not affiliated with, endorsed by, or supported by the official Typst project. Please report problems on the [Typserif issue tracker](https://github.com/SirBlobby/TypstDrive/issues). See [About and disclaimer](about.md).
+    No. Typserif is a community project and is not affiliated with, endorsed by, or supported by the official Typst project. Please report problems on the [Typserif issue tracker](https://github.com/SirBlobby/Typserif/issues). See [About and disclaimer](about.md).
 
 ??? question "Where can I ask questions or talk to other users?"
-    Join the [Typserif Discord](https://discord.gg/gRsKdTYj7A). Report bugs on the [Typserif issue tracker](https://github.com/SirBlobby/TypstDrive/issues).
+    Join the [Typserif Discord](https://discord.gg/gRsKdTYj7A). Report bugs on the [Typserif issue tracker](https://github.com/SirBlobby/Typserif/issues).
 
 ??? question "Is it free?"
     Yes. Typserif is open source under the Apache License 2.0.

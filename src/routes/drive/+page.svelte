@@ -62,6 +62,7 @@
     let showZipImport = $state(false);
     let newDocTitle = $state('');
     let newDocLanguage = $state<DocumentLanguage>('typst');
+    let showCreateDrawingModal = $state(false);
     let newProjectLanguage = $state<DocumentLanguage>('typst');
     let dragOverFolderId = $state<string | null>(null);
     let dragOverBreadcrumbIndex = $state<number | null>(null);
@@ -96,9 +97,11 @@
     async function handleFileUpload(e: Event) {
         const target = e.target as HTMLInputElement;
         if (!target.files || target.files.length === 0) return;
-        await uploadToDrive(target.files, currentFolderId, $latexEnabledStore);
+        const { fontFamilies, failed } = await uploadToDrive(target.files, currentFolderId, $latexEnabledStore);
         target.value = '';
         loadDocs();
+        if (failed.length) alert(`Some files could not be uploaded:\n${failed.join('\n')}`);
+        if (fontFamilies.length) alert(`${fontFamilies.join(', ')} ${fontFamilies.length === 1 ? 'was' : 'were'} added to your fonts instead of the drive. Manage them in Settings, Fonts.`);
     }
 
     async function duplicate(id: string, kind: DuplicateKind) {
@@ -230,6 +233,22 @@
             showCreateModal = false;
             goto(`/doc/${doc.id}`);
         }
+    }
+
+    async function createDrawing(title: string) {
+        if (!title.trim()) return;
+        const res = await fetch('/api/docs', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title: title.trim(), folder_id: currentFolderId || undefined, language: 'drawing' })
+        });
+        if (!res.ok) {
+            alert(await res.text());
+            return;
+        }
+        const drawing = await res.json();
+        showCreateDrawingModal = false;
+        goto(`/drawing/${drawing.id}`);
     }
 
     function openCreateProjectModal() {
@@ -487,10 +506,10 @@
     type ShareKind = 'document' | 'project' | 'folder';
 
     let showShareModal = $state(false);
-    let shareTarget = $state<{ id: string; kind: ShareKind } | null>(null);
+    let shareTarget = $state<{ id: string; kind: ShareKind; drawing: boolean } | null>(null);
 
     function shareItem(item: any, kind: ShareKind = 'document') {
-        shareTarget = { id: item.id, kind };
+        shareTarget = { id: item.id, kind, drawing: kind === 'document' && item.language === 'drawing' };
         showShareModal = true;
         activeMenu = null;
     }
@@ -564,7 +583,7 @@
             onShared={enterSharedDrive}
             onStarred={enterStarred}
         />
-        <input type="file" bind:this={fileInput} accept="image/*,font/*,.typ,.tex,.ttf,.otf,.pdf,application/pdf" multiple onchange={handleFileUpload} class="hidden" />
+        <input type="file" bind:this={fileInput} accept="image/*,font/*,.typ,.tex,.excalidraw,.ttf,.otf,.pdf,application/pdf" multiple onchange={handleFileUpload} class="hidden" />
         <input type="file" bind:this={importFileInput} accept=".docx,.tex,.md,.html" onchange={handleImportUpload} class="hidden" />
 
         <main class="flex-1 min-w-0 overflow-y-auto px-6 lg:px-10 py-6 {selection.active ? 'pb-24' : ''}" onclick={clearSelectionOnBackground} role="presentation">
@@ -582,6 +601,7 @@
                 onDragOverCrumb={(index) => dragOverBreadcrumbIndex = index}
                 onNewDocument={() => openCreateModal('typst')}
                 onNewLatexDocument={() => openCreateModal('latex')}
+                onNewDrawing={() => (showCreateDrawingModal = true)}
                 onNewProject={openCreateProjectModal}
                 onNewFromTemplate={() => goto(currentFolderId ? `/drive/new?folder=${encodeURIComponent(currentFolderId)}` : '/drive/new')}
                 onNewFolder={openCreateFolderModal}
@@ -721,7 +741,7 @@
 {/if}
 
 {#if showShareModal && shareTarget}
-    <ShareModal itemId={shareTarget.id} kind={shareTarget.kind} onClose={() => showShareModal = false} />
+    <ShareModal itemId={shareTarget.id} kind={shareTarget.kind} drawing={shareTarget.drawing} onClose={() => showShareModal = false} />
 {/if}
 
 {#if showDeleteModal && deleteTarget}
@@ -762,6 +782,18 @@
     >
         <LanguagePicker bind:language={newDocLanguage} />
     </PromptModal>
+{/if}
+
+{#if showCreateDrawingModal}
+    <PromptModal
+        title="Create drawing"
+        label="Drawing title"
+        icon="mdi:draw"
+        value="Untitled Drawing"
+        confirmLabel="Create"
+        onsubmit={createDrawing}
+        onclose={() => (showCreateDrawingModal = false)}
+    />
 {/if}
 
 {#if showCreateProjectModal}

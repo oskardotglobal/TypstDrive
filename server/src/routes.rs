@@ -6,7 +6,7 @@ use axum::{
 use tower_http::trace::TraceLayer;
 
 use crate::{
-    accounts, admin, api, citations, compile, desktop, drive, git, metrics, origin_guard, packages, realtime, request_context, request_trace::request_span, security_headers, sharing, static_files, teams, templates, themes, trash, upload_limits, AppState,
+    accounts, admin, api, citations, compile, desktop, drive, fonts, git, metrics, origin_guard, packages, realtime, request_context, request_trace::request_span, security_headers, sharing, static_files, teams, templates, themes, trash, upload_limits, AppState,
 };
 
 pub fn build_router(state: AppState) -> Router {
@@ -26,6 +26,8 @@ pub fn build_router(state: AppState) -> Router {
                 .layer(DefaultBodyLimit::max(accounts::avatars::MAX_UPLOAD_BYTES)),
         )
         .route("/branding", get(admin::branding::public_branding))
+        .route("/homepage", get(admin::homepage::public_homepage))
+        .route("/admin/homepage", get(admin::homepage::get_settings).put(admin::homepage::update_settings))
         .route("/branding/logo", get(admin::branding::get_logo))
         .route("/admin/email/test", post(admin::authentication::send_test_email))
         .route("/admin/email/appearance", get(admin::email_appearance::get_appearance).put(admin::email_appearance::update_appearance))
@@ -46,6 +48,8 @@ pub fn build_router(state: AppState) -> Router {
         .route("/admin/git-policy", get(git::policy::get_policy).put(git::policy::update_policy))
         .route("/admin/themes", post(themes::admin::create_site_theme))
         .route("/admin/themes/{id}", put(themes::admin::update_site_theme).delete(themes::admin::delete_site_theme))
+        .route("/admin/people-policy", get(sharing::people_policy::get_policy).put(sharing::people_policy::update_policy))
+        .route("/admin/font-policy", get(fonts::policy::get_policy).put(fonts::policy::update_policy))
         .route("/admin/theme-policy", get(themes::policy::get_policy).put(themes::policy::update_policy))
         .route("/admin/trash-policy", get(trash::policy::get_policy).put(trash::policy::update_policy))
         .route("/admin/public-links", get(sharing::public_links::admin::overview))
@@ -131,6 +135,18 @@ pub fn build_router(state: AppState) -> Router {
         .route("/lsp/policy", get(compile::lsp::policy::own_policy))
         .route("/zip-import/policy", get(drive::projects::zip_import::policy::own_policy))
         .route("/citations/lookup", post(citations::entries::lookup))
+        .route("/references", get(citations::library::handlers::libraries))
+        .route("/references/{library}", get(citations::library::handlers::get_library))
+        .route("/references/{library}/items", post(citations::library::handlers::add_item))
+        .route("/references/{library}/items/remove", post(citations::library::handlers::remove_items))
+        .route("/references/{library}/items/{id}", put(citations::library::handlers::update_item))
+        .route("/references/{library}/lookup", post(citations::library::handlers::look_up_item))
+        .route("/references/{library}/collections", post(citations::library::handlers::create_collection))
+        .route("/references/{library}/collections/{id}", patch(citations::library::handlers::rename_collection).delete(citations::library::handlers::delete_collection))
+        .route("/references/{library}/collections/{id}/items", post(citations::library::handlers::change_membership))
+        .route("/references/{library}/import/preview", post(citations::library::handlers::preview_import).layer(upload_limits::encoded_uploads()))
+        .route("/references/{library}/import/apply", post(citations::library::handlers::apply_import).layer(upload_limits::encoded_uploads()))
+        .route("/references/{library}/export", get(citations::library::handlers::export))
         .route("/citations/orcid/{id}", get(citations::orcid::lookup))
         .route("/citations/zotero", get(citations::zotero::account::status).put(citations::zotero::account::connect).delete(citations::zotero::account::disconnect))
         .route("/citations/zotero/libraries", get(citations::zotero::account::libraries))
@@ -165,7 +181,17 @@ pub fn build_router(state: AppState) -> Router {
         .route("/folders/{id}", delete(drive::folders::delete_folder).patch(drive::folders::update_folder))
         .route("/folders/{id}/color", patch(drive::folders::colors::set_folder_color))
         .route("/folders/{id}/download", get(drive::downloads::download_folder))
+        .route("/people/suggestions", get(sharing::people::suggestions))
         .route("/fonts", get(drive::files::list_fonts))
+        .route("/fonts/policy", get(fonts::policy::own_policy))
+        .route("/fonts/available", get(fonts::available::available_fonts))
+        .route("/fonts/google", get(fonts::handlers::search_google))
+        .route("/fonts/files/{id}", get(fonts::handlers::font_file))
+        .route("/fonts/libraries/{library}", get(fonts::handlers::get_library))
+        .route("/fonts/libraries/{library}/upload", post(fonts::handlers::upload_fonts).layer(upload_limits::file_uploads()))
+        .route("/fonts/libraries/{library}/google", post(fonts::handlers::import_google))
+        .route("/fonts/libraries/{library}/families/{id}", delete(fonts::handlers::delete_family))
+        .route("/fonts/libraries/{library}/files/{id}", delete(fonts::handlers::delete_file))
         .route("/files", get(drive::files::list_files).post(drive::files::upload_file_global).layer(upload_limits::file_uploads()))
         .route("/files/{id}", delete(drive::files::delete_file).patch(drive::files::update_file))
         .route("/files/{id}/data", get(drive::files::get_file_data).put(drive::files::replace::replace_file_data).layer(upload_limits::file_uploads()))
@@ -186,6 +212,9 @@ pub fn build_router(state: AppState) -> Router {
         .route("/docs/{id}/collaborators", get(sharing::members::list_document_collaborators))
         .route("/docs/{id}/collaborators/{collab_id}", delete(sharing::members::remove_document_collaborator))
         .route("/docs/{id}/invite", post(sharing::members::invite_document_collaborator))
+        .route("/docs/{id}/drawing-export", put(drive::drawing_images::save_export).layer(upload_limits::file_uploads()))
+        .route("/drawings/images", get(drive::drawing_images::list_images))
+        .route("/drawings/{id}/{file}", get(drive::drawing_images::serve_image))
         .route("/docs/{id}/comments", get(drive::comments::get_comments).post(drive::comments::add_comment))
         .route("/docs/{id}/versions", get(drive::documents::versions::get_versions).post(drive::documents::versions::create_version))
         .route("/docs/{id}/versions/{version_id}", patch(drive::documents::versions::rename_version))
@@ -379,6 +408,7 @@ pub fn build_router(state: AppState) -> Router {
         )
         .nest("/yjs", yjs_routes.layer(TraceLayer::new_for_http().make_span_with(request_span)))
         .route("/pdf/{slug}", get(sharing::public_links::serve::serve_pdf).layer(TraceLayer::new_for_http().make_span_with(request_span)))
+        .route("/image/{file}", get(drive::drawing_images::serve_public_image).layer(TraceLayer::new_for_http().make_span_with(request_span)))
         .route("/_app/immutable/{*asset}", static_files::hashed_assets(&static_dir))
         .fallback_service(static_files::web_app(&static_dir))
         .layer(axum::middleware::from_fn_with_state(state.clone(), request_context::attach_request_context))

@@ -12,6 +12,7 @@ The pages below follow the groups in the site settings sidebar.
 |---|---|
 | [Users and accounts](users.md) | Create, remove and help users, decide who can sign up, and see which usernames are allowed. |
 | [Team spaces](teams.md) | Decide who can create teams and how big they can be. |
+| [People search](people-search.md) | Turn name and email suggestions on or off when people share and add team members. |
 
 ### Security
 
@@ -24,6 +25,7 @@ The pages below follow the groups in the site settings sidebar.
 | Page | What you can do |
 |---|---|
 | [Storage and history](storage.md) | Set storage limits, how many versions each document keeps, and how long the trash keeps deleted items. |
+| [Fonts](fonts.md) | Add fonts for everyone on the server, and turn Google Fonts import on or off. |
 | [Packages](packages.md) | Control who can publish packages and templates and how big they can be, and see how namespaces work. |
 | [Public links](public-links.md) | Turn public PDFs, slides and speaker views on or off, limit them, and remove any link. |
 | [Citations](citations.md) | Turn reference lookups, ORCID lookups and Zotero sync on or off. |
@@ -38,6 +40,7 @@ The pages below follow the groups in the site settings sidebar.
 | Page | What you can do |
 |---|---|
 | [Look and feel](branding.md) | Set your own name, logo, colors and sign-in message. |
+| [Homepage](homepage.md) | Replace the server's front page with your own HTML and CSS, with values such as the site name and counts. |
 | [Themes](themes.md) | Add color themes for everyone and decide whether people can make their own. |
 
 ### API

@@ -26,6 +26,7 @@ The buttons in the top right show only icons. Hover over one to see its name. Do
 | Present | Show the document as slides. See [Presenting](presenting.md). |
 | Share | Choose who can open it. See [Sharing](sharing.md). |
 | Publish as package | Projects only, for the owner. See [Packages](packages.md). |
+| Outline | Shows or hides the outline on the left. See [Outline](#outline). |
 | Comments | Opens the comments panel. |
 | Editing or Suggesting | See [Suggesting changes](collaboration.md#suggesting-changes). |
 | View | Chooses the view mode below. |
@@ -83,6 +84,17 @@ Choose **Preview in new window** from the **View** button or the **View** menu t
 
 If nothing opens, allow pop-ups for the site. The preview window closes when you leave the document or project.
 
+## Outline
+
+The outline lists the headings of a Typst or LaTeX document on the left side of the editor, indented by level, without labels or formatting. Click a heading to jump to it. The heading of the section your cursor is in is highlighted, and the list scrolls to keep it in view.
+
+- Use the arrow next to a heading to fold its subsections, or the button at the top to fold or unfold all of them.
+- Type in **Filter headings** to find a heading in a long document.
+- With the outline focused, the up and down arrow keys move between headings, left and right fold and unfold, and Enter jumps.
+- Drag the right edge of the outline to make it wider or narrower.
+
+Turn it on or off with the **Outline** button in the top bar or **View → Outline**. The app remembers your choice for documents and projects. In a project it also works for Markdown files, see [Document outline](projects.md#document-outline).
+
 ## The toolbar
 
 The formatting toolbar sits above the text:
@@ -129,6 +141,28 @@ Type `/` at the start of a line or after a space to open a list of commands, suc
 Select some text and press `/` to apply a command to it, for example to make it bold, turn it into a heading or a link, or comment on it. A search box opens so the selected text stays as it is.
 
 Typst and LaTeX files each get their own commands. `//` comments and division like `a/b` do not open the list.
+
+### Quick adds with a size
+
+Type a size after the command to insert exactly that, then press ++enter++:
+
+| Type | Inserts |
+|---|---|
+| `/table 4x5` | A table with 4 rows and 5 columns, plus a header row |
+| `/matrix 3x3`, `/det 2` | A matrix or determinant |
+| `/vector 4` | A column vector with 4 entries |
+| `/cases 3` | A piecewise definition with 3 cases |
+| `/aligned 4` | 4 equations lined up at `=` |
+| `/list 6`, `/numbered 5` | A bullet or numbered list |
+| `/columns 3` | Text in 3 columns (Typst only) |
+
+A size on its own, such as `/3x4`, offers a table, a matrix and a determinant. Inside math, matrices, vectors, cases and aligned equations are inserted without new `$` signs.
+
+## Math quick add
+
+The **ƒ** button next to the math buttons opens a panel of math templates: fractions, roots, powers, sums, products, integrals, limits, derivatives, binomials, absolute values, norms, accents, sets and text in math. A template wraps the selected text, and adds `$` around itself when the cursor is not already in math. Under **With a size**, pick a matrix, determinant, vector, cases or aligned equations, enter the size and choose **Insert**. The same templates are in the `/` list under **Math**.
+
+The table dialog also takes a typed number of rows and columns, up to 100 by 20.
 
 ## Find and replace
 

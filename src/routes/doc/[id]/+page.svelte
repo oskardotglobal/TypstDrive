@@ -2,9 +2,12 @@
 	import { brandingStore } from '#lib/ts/themes/branding';
 	import { onMount, untrack } from 'svelte';
 	import { get } from 'svelte/store';
+	import { confirmLeavingWithUnsavedEdits } from '#lib/ts/collab/sync-status';
+	import { beforeNavigate, goto } from '$app/navigation';
 	import Editor from '#lib/components/Editor.svelte';
 	import Preview from '#lib/components/Preview.svelte';
 	import Toolbar from '#lib/components/Toolbar.svelte';
+	import OutlineSidebar from '#lib/components/editor/OutlineSidebar.svelte';
 	import DocFooter from '#lib/components/DocFooter.svelte';
 	import ErrorBanner from '#lib/components/ErrorBanner.svelte';
 	import { doc, text, provider, initYjs, cleanupYjs, presenceSources } from '#lib/ts/collab/yjs-setup';
@@ -20,7 +23,7 @@
 	import CommentHighlights from '#lib/components/comments/CommentHighlights.svelte';
 	import SuggestionHighlights from '#lib/components/suggestions/SuggestionHighlights.svelte';
 	import CommentsPanel from '#lib/components/comments/CommentsPanel.svelte';
-	import { editorErrors, documentStatsStore, speakerNotesStore, commentsSidebarOpen, editorViewStore } from '#lib/ts/store';
+	import { editorErrors, documentStatsStore, speakerNotesStore, commentsSidebarOpen, editorViewStore, outlineVisibleStore } from '#lib/ts/store';
 	import { bibliographyChangedStore } from '#lib/ts/integrations/citations';
 	import { layoutModeStore, previewVisibleStore, previewWindowStore, splitRatioStore } from '#lib/ts/preview/mode';
 	import PreviewWindowHost from '#lib/components/editor/PreviewWindowHost.svelte';
@@ -66,6 +69,7 @@
 	let canComment = $derived(role !== 'viewer');
 	let showPreview = $derived($previewVisibleStore || isViewer);
 	let previewPoppedOut = $derived($previewWindowStore && !isViewer);
+	let outlinePath = $derived(language === 'latex' ? 'document.tex' : 'document.typ');
 	let typingInPreview = $derived($editorSettingsStore.typeInPreview && $layoutModeStore === 'preview' && canEdit && language === 'typst');
 	let canOpenErrors = $derived(!isViewer && (typingInPreview || $layoutModeStore !== 'preview'));
 	let editorWidthClass = $derived(
@@ -117,6 +121,11 @@
 		if (!typingInPreview || target.editable) return;
 		if (startsImageCall(text?.toString() ?? '', target.offset)) typing.imageSelected = true;
 		else typing.openPopup({ reason: 'code', message: CODE_TEXT_MESSAGE });
+	}
+
+	function jumpToOffset(offset: number) {
+		if ($editorViewStore) revealOffset($editorViewStore, offset);
+		syncPreviewToCursor(offset);
 	}
 
 	function locateInSource(error: Diagnostic) {
@@ -196,6 +205,8 @@
 		untrack(updateDrafts);
 	});
 
+	beforeNavigate(confirmLeavingWithUnsavedEdits);
+
 	onMount(() => {
 		loadLspPolicy();
 		const docId = page.params.id;
@@ -213,6 +224,10 @@
 		fetch(`/api/docs/${docId}`)
 			.then(res => res.json())
 			.then(doc => {
+				if (doc?.language === 'drawing') {
+					goto(`/drawing/${docId}`, { replaceState: true });
+					return;
+				}
 				if (doc && doc.title) {
 					documentTitle = doc.title;
 				}
@@ -248,6 +263,10 @@
 	<Toolbar title={documentTitle} docId={page.params.id ?? ''} {role} {language} />
 
 	<main class="flex-1 flex flex-col md:flex-row overflow-hidden relative" style="--editor-grow: {$splitRatioStore}; --preview-grow: {1 - $splitRatioStore}">
+
+		{#if $outlineVisibleStore && !isViewer && initialized}
+			<OutlineSidebar {text} filePath={outlinePath} onJump={jumpToOffset} />
+		{/if}
 
 		{#if !isViewer}
 		<div class={editorContainerClass}>

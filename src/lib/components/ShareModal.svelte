@@ -7,9 +7,10 @@
     import LinkSharing from './sharing/LinkSharing.svelte';
     import PublicLinkSharing from './sharing/PublicLinkSharing.svelte';
     import TeamMembersAccess from './sharing/TeamMembersAccess.svelte';
+    import PeoplePicker from './sharing/PeoplePicker.svelte';
     import { cancelTransfer, fetchShareInfo, requestTransfer, type OwnershipTransfer, type ShareKind, type TeamAccess } from '#lib/ts/sharing/ownership';
 
-    let { onClose, itemId = undefined, kind = 'document' }: { onClose: () => void, itemId?: string, kind?: ShareKind } = $props();
+    let { onClose, itemId = undefined, kind = 'document', drawing = false }: { onClose: () => void, itemId?: string, kind?: ShareKind, drawing?: boolean } = $props();
 
     const apiBase: Record<ShareKind, string> = { document: '/api/docs', project: '/api/projects', folder: '/api/folders' };
     const pageBase: Record<ShareKind, string | null> = { document: '/doc', project: '/project', folder: null };
@@ -20,7 +21,7 @@
     };
 
     let itemApi = $derived(itemId ? `${apiBase[kind as ShareKind]}/${itemId}` : null);
-    let itemPage = $derived(pageBase[kind as ShareKind]);
+    let itemPage = $derived(drawing ? '/drawing' : pageBase[kind as ShareKind]);
 
     type CollaboratorView = { id: string; user_id: string; username: string; email: string; role: string; created_at: string };
 
@@ -158,8 +159,8 @@
 
 <Modal title="Share {kind}" icon="ph:share-network" width="max-w-2xl" onclose={onClose}>
     <div class="flex flex-col gap-5">
-        <p class="text-xs text-[var(--color-ink-muted)]">{shareDescriptions[kind as ShareKind]}</p>
-        {#if kind === 'document' && itemId}
+        <p class="text-xs text-[var(--color-ink-muted)]">{drawing ? 'Editors can draw with you live. Viewers watch the drawing but cannot change it.' : shareDescriptions[kind as ShareKind]}</p>
+        {#if kind === 'document' && itemId && !drawing}
             <UnsharedFilesWarning docId={itemId} />
         {/if}
         <div class="flex flex-col gap-2">
@@ -168,12 +169,12 @@
                 <div class="pl-2 text-[var(--color-ink-muted)]">
                     <Icon icon="mdi:account-plus-outline" class="text-xl" />
                 </div>
-                <input
-                    type="email"
-                    placeholder="Add people via email..."
+                <PeoplePicker
                     bind:value={inviteEmail}
-                    required
-                    class="flex-1 bg-transparent border-none text-sm px-2 py-2 focus:ring-0 focus:outline-none w-full"
+                    exclude={collaborators.map((collab) => collab.email)}
+                    placeholder="Add people by name or email..."
+                    label="Name or email of the person to add"
+                    inputClass="bg-transparent border-none text-sm px-2 py-2 focus:ring-0 focus:outline-none"
                 />
                 <div class="h-6 w-px bg-[var(--color-line)]"></div>
                 <select bind:value={inviteRole} class="bg-transparent border-none text-sm text-[var(--color-ink-muted)] px-2 py-2 focus:ring-0 focus:outline-none cursor-pointer font-medium">
@@ -279,7 +280,7 @@
         {#if itemPage && itemId && kind !== 'folder'}
             <div class="h-px bg-[var(--color-line)]"></div>
             <LinkSharing kind={kind === 'project' ? 'project' : 'document'} {itemId} canManage={isOwner} />
-            <PublicLinkSharing kind={kind === 'project' ? 'project' : 'document'} {itemId} />
+            <PublicLinkSharing kind={kind === 'project' ? 'project' : 'document'} {itemId} {drawing} />
         {/if}
     </div>
 

@@ -16,6 +16,9 @@
     import LanguageServerSettings from '#lib/components/site-settings/LanguageServerSettings.svelte';
     import LivePreviewSettings from '#lib/components/site-settings/LivePreviewSettings.svelte';
     import ZipImportSettings from '#lib/components/site-settings/ZipImportSettings.svelte';
+    import FontSettings from '#lib/components/site-settings/FontSettings.svelte';
+    import HomepageSettings from '#lib/components/site-settings/HomepageSettings.svelte';
+    import PeopleSearchSettings from '#lib/components/site-settings/PeopleSearchSettings.svelte';
     import GitSettings from '#lib/components/site-settings/GitSettings.svelte';
     import ServerSettings from '#lib/components/site-settings/ServerSettings.svelte';
     import AuthenticationSettings from '#lib/components/site-settings/AuthenticationSettings.svelte';
@@ -35,7 +38,8 @@
             children: [
                 { id: 'users', label: 'Users', icon: 'mdi:account-multiple-outline' },
                 { id: 'accounts', label: 'Accounts', icon: 'mdi:account-cog-outline' },
-                { id: 'teams', label: 'Team Spaces', icon: 'mdi:account-supervisor-outline' }
+                { id: 'teams', label: 'Team Spaces', icon: 'mdi:account-supervisor-outline' },
+                { id: 'people-search', label: 'People Search', icon: 'mdi:account-search-outline' }
             ]
         },
         {
@@ -54,6 +58,7 @@
             icon: 'mdi:folder-multiple-outline',
             children: [
                 { id: 'storage', label: 'Storage', icon: 'mdi:harddisk' },
+                { id: 'fonts', label: 'Fonts', icon: 'mdi:format-font' },
                 { id: 'packages', label: 'Packages', icon: 'mdi:package-variant-closed' },
                 { id: 'public-links', label: 'Public Links', icon: 'mdi:earth' },
                 { id: 'citations', label: 'Citations', icon: 'ph:quotes' },
@@ -70,6 +75,7 @@
             icon: 'mdi:palette-outline',
             children: [
                 { id: 'branding', label: 'Branding', icon: 'mdi:palette-swatch-outline' },
+                { id: 'homepage', label: 'Homepage', icon: 'mdi:home-edit-outline' },
                 { id: 'themes', label: 'Themes', icon: 'mdi:format-paint' }
             ]
         },
@@ -154,6 +160,12 @@
                     <LivePreviewSettings />
                 {:else if activeSection === 'zip-import'}
                     <ZipImportSettings />
+                {:else if activeSection === 'fonts'}
+                    <FontSettings />
+                {:else if activeSection === 'homepage'}
+                    <HomepageSettings />
+                {:else if activeSection === 'people-search'}
+                    <PeopleSearchSettings />
                 {:else if activeSection === 'git'}
                     <GitSettings />
                 {:else if activeSection === 'api-access'}

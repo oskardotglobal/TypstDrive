@@ -2,6 +2,7 @@
 	import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
 	import { text } from '#lib/ts/collab/yjs-setup';
 	import { editorViewStore } from '#lib/ts/store';
+	import { fetchAvailableFonts, type FontGroup } from '#lib/ts/integrations/font-library';
 	import { activeLspSession } from '#lib/ts/editor/lsp/session.svelte';
 	import { replaceSelection, uploadDocumentFile } from '#lib/ts/editor/document-uploads';
 	import ZoomControl from './ZoomControl.svelte';
@@ -10,6 +11,7 @@
 	import { insertTypstSetting } from '#lib/ts/editor/typst-settings';
 	import { startCommentOnSelection } from '#lib/ts/review/comments';
 	import ToolbarButton from './ToolbarButton.svelte';
+	import MathQuickAdd from './insert/MathQuickAdd.svelte';
 	import { withShortcut } from '#lib/ts/editor/keybinds/keybinds-store';
 
 	let { docId, readOnly, canComment, unsharedFileCount, onOpenAssets, onOpenPageSettings }: {
@@ -32,17 +34,17 @@
 	];
 
 	let fileInput = $state<HTMLInputElement | null>(null);
-	let uploadedFonts = $state<string[]>([]);
+	let fontGroups = $state<FontGroup[]>([]);
 	let headingLevel = $state(0);
 	let insertMenuPosition = $state<{ top: number; left: number } | null>(null);
 
+	function loadFonts() {
+		fetchAvailableFonts({ documentId: docId || undefined }).then((groups) => (fontGroups = groups));
+	}
+
 	$effect(() => {
-		fetch(docId ? `/api/docs/${docId}/fonts` : '/api/fonts')
-			.then((res) => res.json())
-			.then((data) => {
-				uploadedFonts = Array.isArray(data) ? data : [];
-			})
-			.catch(console.error);
+		void docId;
+		loadFonts();
 	});
 
 	function format(prefix: string, suffix: string, placeholder: string) {
@@ -79,10 +81,7 @@
 			.then((data) => {
 				if (!data) return;
 				$activeLspSession?.restart();
-				if (isFontName(data.filename)) {
-					const fontName = data.font_family || data.filename.substring(0, data.filename.lastIndexOf('.'));
-					if (!uploadedFonts.includes(fontName)) uploadedFonts = [...uploadedFonts, fontName];
-				}
+				if (isFontName(data.filename)) loadFonts();
 				if ($editorViewStore) replaceSelection($editorViewStore, uploadInsertion(data));
 			})
 			.catch((err) => {
@@ -129,6 +128,7 @@
 			<div class="w-px h-4 mx-1 bg-[var(--color-line)]"></div>
 			<ToolbarButton icon="mdi:sigma" title={withShortcut('Math (Inline)', 'inlineMath')} onclick={() => format('$ ', ' $', 'x = y')} />
 			<ToolbarButton icon="mdi:math-integral" title="Math (Block)" onclick={() => format('$ \n  ', '\n$ ', 'x = y')} />
+			<MathQuickAdd language="typst" />
 			<div class="w-px h-4 mx-1 bg-[var(--color-line)]"></div>
 			<ToolbarButton icon="mdi:format-list-bulleted" title="Bullet List" onclick={() => format('- ', '', 'List item')} />
 			<ToolbarButton icon="mdi:format-list-numbered" title="Numbered List" onclick={() => format('+ ', '', 'Numbered item')} />
@@ -180,13 +180,13 @@
 			<option value="Libertinus Serif">Libertinus Serif</option>
 			<option value="PT Sans">PT Sans</option>
 			<option value="Roboto">Roboto</option>
-			{#if uploadedFonts.length > 0}
-				<optgroup label="Uploaded Fonts">
-					{#each uploadedFonts as font (font)}
+			{#each fontGroups as group (group.label)}
+				<optgroup label={group.label}>
+					{#each group.families as font (font)}
 						<option value={font}>{font}</option>
 					{/each}
 				</optgroup>
-			{/if}
+			{/each}
 		</select>
 	</div>
 
