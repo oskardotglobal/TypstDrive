@@ -5,9 +5,9 @@
     import KeybindRecorder from '#lib/components/settings/KeybindRecorder.svelte';
     import { secondaryButtonClass } from '#lib/ts/ui/settings';
     import { keybindActions } from '#lib/ts/editor/keybinds/keybind-actions';
-    import { conflictingActions, defaultKeybinds, keybindsStore, resetKeybinds, setKeybind } from '#lib/ts/editor/keybinds/keybinds-store';
+    import { findConflicts, defaultKeybinds, keybindsStore, resetKeybinds, setKeybind } from '#lib/ts/editor/keybinds/keybinds-store';
 
-    const conflicts = $derived(conflictingActions($keybindsStore));
+    const conflicts = $derived(findConflicts($keybindsStore));
 </script>
 
 <SettingsCard
