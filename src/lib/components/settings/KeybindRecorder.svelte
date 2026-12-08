@@ -37,6 +37,11 @@
         stop();
     }
 
+    function finish() {
+        if (first) commit(first);
+        else stop();
+    }
+
     function record(event: KeyboardEvent) {
         if (!recorder) return;
         event.preventDefault();
@@ -76,10 +81,10 @@
           : 'border-[var(--color-line)] hover:bg-[var(--color-surface-sunken)]'}"
     title={conflict ? 'This shortcut clashes with another action' : 'Click to change'}
     aria-label="Change shortcut for {label}"
-    onclick={() => (recorder ? stop() : start())}
+    onclick={() => (recorder ? finish() : start())}
     onkeydown={record}
     onkeyup={record}
-    onblur={stop}
+    onblur={finish}
 >
     {#if recorder && first}
         {@render keys(firstStroke)}

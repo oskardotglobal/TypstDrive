@@ -9,6 +9,14 @@ import { redoEdit, undoEdit } from './undo';
 
 type EditorCommand = (view: EditorView) => boolean;
 
+/** Wraps a command so its key never falls through to the browser, even when the command does nothing. */
+export function consumingKey(command: (view: EditorView) => unknown): EditorCommand {
+    return (view) => {
+        command(view);
+        return true;
+    };
+}
+
 /** Runs the given commands when their configured shortcut is pressed in this editor's text area. */
 export function editorShortcuts(commands: Partial<Record<KeybindActionId, EditorCommand>>): Extension {
     return ViewPlugin.define((view) => {
@@ -24,11 +32,9 @@ export function editorShortcuts(commands: Partial<Record<KeybindActionId, Editor
 }
 
 function wrapping(prefix: string, suffix: string, placeholder: string): EditorCommand {
-    return (view) => {
-        if (view.state.readOnly) return false;
-        wrapSelection(view, prefix, suffix, placeholder);
-        return true;
-    };
+    return consumingKey((view) => {
+        if (!view.state.readOnly) wrapSelection(view, prefix, suffix, placeholder);
+    });
 }
 
 export function editorKeybindExtension(commentMarker: string | null, isTypst: boolean, isLatex = false): Extension {

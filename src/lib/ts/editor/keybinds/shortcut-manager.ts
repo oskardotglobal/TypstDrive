@@ -94,7 +94,11 @@ export function handleShortcutEvent(event: KeyboardEvent) {
     } else if (result.kind === 'match') {
         const keybinds = get(keybindsStore);
         const candidates = active.filter((registration) => normalizeKey(keybinds[registration.id]) === result.binding).sort(byPrecedence);
-        if (candidates.some((registration) => registration.handler(event))) consume(event);
+        const handledBy = candidates.find((registration) => registration.handler(event));
+        // Editor shortcuts only prevent default: CodeMirror then skips the key, while listeners on the
+        // editor, such as the one that stops following a collaborator, still see it.
+        if (handledBy?.scope.within) event.preventDefault();
+        else if (handledBy) consume(event);
     }
 }
 

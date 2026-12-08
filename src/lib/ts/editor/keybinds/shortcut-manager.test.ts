@@ -82,6 +82,18 @@ describe('shortcut manager', () => {
         assert.equal(event.prevented, false);
     });
 
+    test('editor shortcut prevents default but keeps bubbling to the editor', () => {
+        register('bold', counter().handler, editorScope);
+        const event = press('b', { ctrlKey: true });
+        assert.equal(event.prevented, true);
+        assert.equal(event.stopped, false);
+    });
+
+    test('page shortcut stops the event', () => {
+        register('saveVersion', counter().handler);
+        assert.equal(press('s', { ctrlKey: true }).stopped, true);
+    });
+
     test('handler returning false lets the key through', () => {
         register('bold', counter(false).handler, editorScope);
         assert.equal(press('b', { ctrlKey: true }).prevented, false);

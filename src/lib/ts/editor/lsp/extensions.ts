@@ -8,7 +8,7 @@ import {
 	closeReferencePanel
 } from '@codemirror/lsp-client';
 import { keymap, ViewPlugin, EditorView } from '@codemirror/view';
-import { editorShortcuts } from '../keybind-extension';
+import { consumingKey, editorShortcuts } from '../keybind-extension';
 import { highlightCodeBlocks } from './code-highlight';
 import { hoverTooltipTheme } from './hover-theme';
 import { docsSectionLabel } from './docs-link';
@@ -121,7 +121,11 @@ export function typstLspExtensions() {
 		hoverTooltips(),
 		tooltipPostProcess,
 		hoverTooltipTheme,
-		editorShortcuts({ renameSymbol, goToDefinition: jumpToDefinition, findReferences }),
+		editorShortcuts({
+			renameSymbol: consumingKey(renameSymbol),
+			goToDefinition: consumingKey(jumpToDefinition),
+			findReferences: consumingKey(findReferences)
+		}),
 		keymap.of([{ key: 'Escape', run: closeReferencePanel }])
 	];
 }
