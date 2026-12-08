@@ -10,8 +10,9 @@
 	import { editorViewStore, commentsSidebarOpen, outlineVisibleStore } from '../../ts/store';
 	import { suggestingModeStore } from '#lib/ts/review/suggestions';
 	import { formatDocument } from '#lib/ts/editor/format';
-	import { currentKeybind } from '#lib/ts/editor/keybinds/keybinds-store';
-	import { editShortcuts, matchesKeybind, shortcutText } from '#lib/ts/editor/keybinds/key-format';
+	import { currentKeybind, keybindsStore } from '#lib/ts/editor/keybinds/keybinds-store';
+	import { shortcutText } from '#lib/ts/editor/keybinds/key-format';
+	import { registerShortcut } from '#lib/ts/editor/keybinds/shortcut-manager';
 	import { buildPageActions, registerPageActions } from '#lib/ts/editor/slash/page-actions';
 	import { latexImageFormat, projectImageLibrary, typstImageFormat } from '#lib/ts/editor/image-library';
 	import InsertDialogs from '../editor/insert/InsertDialogs.svelte';
@@ -214,17 +215,18 @@
 		goto(`/project/${projectId}/history`);
 	}
 
-	function handleShortcut(event: KeyboardEvent) {
-		if (!matchesKeybind(currentKeybind('saveVersion'), event)) return;
-		event.preventDefault();
-		handleSaveVersion();
-	}
+	$effect(() =>
+		registerShortcut('saveVersion', () => {
+			handleSaveVersion();
+			return true;
+		})
+	);
 
 	function handleUndo() { activeMenu = null; if ($editorViewStore) undoEdit($editorViewStore); }
 	function handleRedo() { activeMenu = null; if ($editorViewStore) redoEdit($editorViewStore); }
 </script>
 
-<svelte:window onclick={handleWindowClick} onkeydown={handleShortcut} />
+<svelte:window onclick={handleWindowClick} />
 
 <header class="flex flex-col border-b border-[var(--theme-border)] bg-[var(--theme-bg)] text-[var(--theme-text)] select-none w-full relative z-[70]">
 	<div class="flex items-center justify-between px-4 py-2.5">
@@ -302,8 +304,8 @@
 							<button onclick={(e) => { e.stopPropagation(); activeMenu = activeMenu === 'edit' ? null : 'edit'; }} class="px-2 py-0.5 rounded transition-colors {activeMenu === 'edit' ? 'bg-[var(--theme-border)]' : 'hover:bg-[var(--theme-border)]'}">Edit</button>
 							{#if activeMenu === 'edit'}
 								<div class="absolute left-0 top-full mt-1 min-w-48 w-max bg-[var(--theme-bg)] rounded-xl shadow-xl border border-[var(--theme-border)] py-1 z-[100]">
-									<button onclick={handleUndo} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)] flex items-center justify-between gap-4 whitespace-nowrap">Undo <span class="text-xs opacity-60">{shortcutText(editShortcuts.undo)}</span></button>
-									<button onclick={handleRedo} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)] flex items-center justify-between gap-4 whitespace-nowrap">Redo <span class="text-xs opacity-60">{shortcutText(editShortcuts.redo)}</span></button>
+									<button onclick={handleUndo} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)] flex items-center justify-between gap-4 whitespace-nowrap">Undo <span class="text-xs opacity-60">{shortcutText($keybindsStore.undo)}</span></button>
+									<button onclick={handleRedo} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)] flex items-center justify-between gap-4 whitespace-nowrap">Redo <span class="text-xs opacity-60">{shortcutText($keybindsStore.redo)}</span></button>
 									<div class="h-px bg-[var(--theme-border)] my-1"></div>
 									<button onclick={() => { activeMenu = null; showCitations = true; }} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)] flex items-center gap-2"><Icon icon="ph:quotes" class="text-base" /> Citations</button>
 									{#if directEditing && isTypstFile}

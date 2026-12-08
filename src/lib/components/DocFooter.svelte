@@ -2,8 +2,8 @@
     import { documentStatsStore } from '../ts/store';
     import { connectionStatus, hasUnsavedEdits, signedOutStore } from '../ts/collab/sync-status';
     import { keybindsStore } from '../ts/editor/keybinds/keybinds-store';
-    import { shortcutText, editShortcuts } from '../ts/editor/keybinds/key-format';
-    import { keybindActions } from '../ts/editor/keybinds/keybind-actions';
+    import { shortcutText } from '../ts/editor/keybinds/key-format';
+    import { keybindActions, type KeybindGroup } from '../ts/editor/keybinds/keybind-actions';
 
     let { inProject = false }: { inProject?: boolean } = $props();
 
@@ -20,18 +20,14 @@
         return connected ? 'Document synced' : 'Connecting...';
     });
 
-    const projectShortcuts = [
-        { label: 'Search Everywhere', key: shortcutText('Mod-p') },
-        { label: 'Find in Files', key: shortcutText('Mod-Shift-f') },
-        { label: 'Replace in Files', key: shortcutText('Mod-Shift-h') }
-    ];
+    function shortcutsIn(...groups: KeybindGroup[]) {
+        return keybindActions
+            .filter((action) => groups.includes(action.group))
+            .map((action) => ({ label: action.label, key: shortcutText($keybindsStore[action.id]) }));
+    }
 
-    let editorShortcuts = $derived([
-        { label: 'Slash commands', key: '/' },
-        { label: 'Undo', key: shortcutText(editShortcuts.undo) },
-        { label: 'Redo', key: shortcutText(editShortcuts.redo) },
-        ...keybindActions.map((action) => ({ label: action.label, key: shortcutText($keybindsStore[action.id]) }))
-    ]);
+    let projectShortcuts = $derived(shortcutsIn('project'));
+    let editorShortcuts = $derived([{ label: 'Slash commands', key: '/' }, ...shortcutsIn('editor', 'language')]);
 
     let shortcutSections = $derived([
         ...(inProject ? [{ title: 'Project', shortcuts: projectShortcuts }] : []),

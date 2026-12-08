@@ -112,11 +112,6 @@ export function bareModifier(event: Pick<KeyboardEvent, 'key'>): BareModifier | 
     return null;
 }
 
-export function matchesKeybind(key: string, event: KeyboardEvent) {
-    const pressed = keyFromEvent(event);
-    return Boolean(key && pressed && normalizeKey(pressed) === normalizeKey(key));
-}
-
 function strokeLabels(stroke: string) {
     const { modifiers, keyName } = splitStroke(stroke);
     if (modifiers.length === 0 && modifierLabels[keyName]) return [modifierLabels[keyName]];
@@ -136,8 +131,6 @@ export function shortcutText(binding: string) {
 }
 
 export const editShortcuts = {
-    undo: 'Mod-z',
-    redo: isMac ? 'Mod-Shift-z' : 'Mod-y',
     cut: 'Mod-x',
     copy: 'Mod-c',
     paste: 'Mod-v'
