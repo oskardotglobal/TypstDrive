@@ -10,7 +10,7 @@
 
     let recording = $state(false);
 
-    const parts = $derived(keyLabels(value));
+    const parts = $derived(keyLabels(value).flat());
 
     function record(event: KeyboardEvent) {
         if (!recording) return;
