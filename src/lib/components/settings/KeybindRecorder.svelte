@@ -88,6 +88,9 @@
         <span class="text-xs font-medium text-[var(--color-accent)]">Press keys...</span>
     {:else if strokes.length > 0}
         {#each strokes as stroke, index (index)}
+            {#if index > 0}
+                <span class="text-xs text-[var(--color-ink-muted)]">then</span>
+            {/if}
             {@render keys(stroke)}
         {/each}
     {:else}

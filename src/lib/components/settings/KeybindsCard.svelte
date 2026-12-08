@@ -14,7 +14,7 @@
         if (!conflict) return undefined;
         const names = conflict.with.map((id) => labels.get(id)).join(', ');
         if (conflict.kind === 'shared') return `Shared with ${names}`;
-        if (conflict.kind === 'blocks') return `Blocks ${names}, which start with this shortcut`;
+        if (conflict.kind === 'blocks') return `Blocks ${names}, which ${conflict.with.length === 1 ? 'starts' : 'start'} with this shortcut`;
         return `Blocked by ${names}`;
     }
 </script>
